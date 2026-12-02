@@ -1,0 +1,459 @@
+{
+    "gbest_config": {
+        "cnn_filters": 96,
+        "kernel_size": 5,
+        "lstm_units": 76,
+        "dropout_rate": 0.45,
+        "learning_rate": 0.00122
+    },
+    "gbest_val_f1": 0.8614865884392034,
+    "elapsed_seconds": 630.3593428134918,
+    "search_space": {
+        "cnn_filters": [
+            32,
+            112
+        ],
+        "kernel_size": [
+            3,
+            5,
+            7
+        ],
+        "lstm_units": [
+            32,
+            112
+        ],
+        "dropout_rate": [
+            0.1,
+            0.45
+        ],
+        "learning_rate": [
+            0.0005,
+            0.004
+        ]
+    },
+    "history": {
+        "iteration": [
+            1,
+            2,
+            3,
+            4,
+            5
+        ],
+        "gbest_score": [
+            0.8485924421581122,
+            0.8485924421581122,
+            0.8613657658550141,
+            0.8614865884392034,
+            0.8614865884392034
+        ],
+        "gbest_config": [
+            {
+                "cnn_filters": 95,
+                "kernel_size": 3,
+                "lstm_units": 73,
+                "dropout_rate": 0.307,
+                "learning_rate": 0.00066
+            },
+            {
+                "cnn_filters": 95,
+                "kernel_size": 3,
+                "lstm_units": 73,
+                "dropout_rate": 0.307,
+                "learning_rate": 0.00066
+            },
+            {
+                "cnn_filters": 102,
+                "kernel_size": 5,
+                "lstm_units": 62,
+                "dropout_rate": 0.448,
+                "learning_rate": 0.00135
+            },
+            {
+                "cnn_filters": 96,
+                "kernel_size": 5,
+                "lstm_units": 76,
+                "dropout_rate": 0.45,
+                "learning_rate": 0.00122
+            },
+            {
+                "cnn_filters": 96,
+                "kernel_size": 5,
+                "lstm_units": 76,
+                "dropout_rate": 0.45,
+                "learning_rate": 0.00122
+            }
+        ],
+        "particle_positions": [
+            [
+                {
+                    "particle_id": 1,
+                    "config": {
+                        "cnn_filters": 62,
+                        "kernel_size": 7,
+                        "lstm_units": 91,
+                        "dropout_rate": 0.31,
+                        "learning_rate": 0.00105
+                    },
+                    "val_f1": 0.787341002828457,
+                    "val_acc": 0.8013734812466984
+                },
+                {
+                    "particle_id": 2,
+                    "config": {
+                        "cnn_filters": 44,
+                        "kernel_size": 3,
+                        "lstm_units": 101,
+                        "dropout_rate": 0.31,
+                        "learning_rate": 0.00298
+                    },
+                    "val_f1": 0.798261591497987,
+                    "val_acc": 0.8177496038034865
+                },
+                {
+                    "particle_id": 3,
+                    "config": {
+                        "cnn_filters": 34,
+                        "kernel_size": 7,
+                        "lstm_units": 99,
+                        "dropout_rate": 0.174,
+                        "learning_rate": 0.00114
+                    },
+                    "val_f1": 0.7764672140437829,
+                    "val_acc": 0.7892234548335975
+                },
+                {
+                    "particle_id": 4,
+                    "config": {
+                        "cnn_filters": 47,
+                        "kernel_size": 3,
+                        "lstm_units": 74,
+                        "dropout_rate": 0.251,
+                        "learning_rate": 0.00152
+                    },
+                    "val_f1": 0.8450593951019055,
+                    "val_acc": 0.8468040147913365
+                },
+                {
+                    "particle_id": 5,
+                    "config": {
+                        "cnn_filters": 81,
+                        "kernel_size": 3,
+                        "lstm_units": 55,
+                        "dropout_rate": 0.228,
+                        "learning_rate": 0.0021
+                    },
+                    "val_f1": 0.6910413751543958,
+                    "val_acc": 0.7237189646064448
+                },
+                {
+                    "particle_id": 6,
+                    "config": {
+                        "cnn_filters": 95,
+                        "kernel_size": 3,
+                        "lstm_units": 73,
+                        "dropout_rate": 0.307,
+                        "learning_rate": 0.00066
+                    },
+                    "val_f1": 0.8485924421581122,
+                    "val_acc": 0.8520866349709456
+                }
+            ],
+            [
+                {
+                    "particle_id": 1,
+                    "config": {
+                        "cnn_filters": 82,
+                        "kernel_size": 5,
+                        "lstm_units": 71,
+                        "dropout_rate": 0.397,
+                        "learning_rate": 0.00192
+                    },
+                    "val_f1": 0.8259351283325526,
+                    "val_acc": 0.8314844162704702
+                },
+                {
+                    "particle_id": 2,
+                    "config": {
+                        "cnn_filters": 64,
+                        "kernel_size": 3,
+                        "lstm_units": 97,
+                        "dropout_rate": 0.398,
+                        "learning_rate": 0.0021
+                    },
+                    "val_f1": 0.837670010980625,
+                    "val_acc": 0.8372952984680402
+                },
+                {
+                    "particle_id": 3,
+                    "config": {
+                        "cnn_filters": 54,
+                        "kernel_size": 5,
+                        "lstm_units": 79,
+                        "dropout_rate": 0.262,
+                        "learning_rate": 0.0005
+                    },
+                    "val_f1": 0.7357946584512146,
+                    "val_acc": 0.7559429477020603
+                },
+                {
+                    "particle_id": 4,
+                    "config": {
+                        "cnn_filters": 67,
+                        "kernel_size": 3,
+                        "lstm_units": 73,
+                        "dropout_rate": 0.31,
+                        "learning_rate": 0.00064
+                    },
+                    "val_f1": 0.7863743067149555,
+                    "val_acc": 0.7997886951928156
+                },
+                {
+                    "particle_id": 5,
+                    "config": {
+                        "cnn_filters": 87,
+                        "kernel_size": 3,
+                        "lstm_units": 75,
+                        "dropout_rate": 0.316,
+                        "learning_rate": 0.00297
+                    },
+                    "val_f1": 0.8024302736178407,
+                    "val_acc": 0.8145800316957211
+                },
+                {
+                    "particle_id": 6,
+                    "config": {
+                        "cnn_filters": 95,
+                        "kernel_size": 3,
+                        "lstm_units": 73,
+                        "dropout_rate": 0.22,
+                        "learning_rate": 0.0005
+                    },
+                    "val_f1": 0.803671381663766,
+                    "val_acc": 0.8140517696777602
+                }
+            ],
+            [
+                {
+                    "particle_id": 1,
+                    "config": {
+                        "cnn_filters": 102,
+                        "kernel_size": 5,
+                        "lstm_units": 62,
+                        "dropout_rate": 0.448,
+                        "learning_rate": 0.00135
+                    },
+                    "val_f1": 0.8613657658550141,
+                    "val_acc": 0.8663497094558901
+                },
+                {
+                    "particle_id": 2,
+                    "config": {
+                        "cnn_filters": 84,
+                        "kernel_size": 3,
+                        "lstm_units": 77,
+                        "dropout_rate": 0.394,
+                        "learning_rate": 0.00123
+                    },
+                    "val_f1": 0.8241112379849476,
+                    "val_acc": 0.8320126782884311
+                },
+                {
+                    "particle_id": 3,
+                    "config": {
+                        "cnn_filters": 39,
+                        "kernel_size": 5,
+                        "lstm_units": 77,
+                        "dropout_rate": 0.279,
+                        "learning_rate": 0.0005
+                    },
+                    "val_f1": 0.6945162284324214,
+                    "val_acc": 0.7321711568938193
+                },
+                {
+                    "particle_id": 4,
+                    "config": {
+                        "cnn_filters": 63,
+                        "kernel_size": 3,
+                        "lstm_units": 73,
+                        "dropout_rate": 0.301,
+                        "learning_rate": 0.00144
+                    },
+                    "val_f1": 0.7704072666196896,
+                    "val_acc": 0.7945060750132066
+                },
+                {
+                    "particle_id": 5,
+                    "config": {
+                        "cnn_filters": 102,
+                        "kernel_size": 3,
+                        "lstm_units": 87,
+                        "dropout_rate": 0.368,
+                        "learning_rate": 0.0021
+                    },
+                    "val_f1": 0.7195525568190083,
+                    "val_acc": 0.7448494453248812
+                },
+                {
+                    "particle_id": 6,
+                    "config": {
+                        "cnn_filters": 95,
+                        "kernel_size": 3,
+                        "lstm_units": 73,
+                        "dropout_rate": 0.307,
+                        "learning_rate": 0.0005
+                    },
+                    "val_f1": 0.7482965620220677,
+                    "val_acc": 0.7960908610670893
+                }
+            ],
+            [
+                {
+                    "particle_id": 1,
+                    "config": {
+                        "cnn_filters": 112,
+                        "kernel_size": 3,
+                        "lstm_units": 57,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.00101
+                    },
+                    "val_f1": 0.8329887036320235,
+                    "val_acc": 0.838351822503962
+                },
+                {
+                    "particle_id": 2,
+                    "config": {
+                        "cnn_filters": 104,
+                        "kernel_size": 5,
+                        "lstm_units": 70,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.00131
+                    },
+                    "val_f1": 0.7842849819078547,
+                    "val_acc": 0.8082408874801902
+                },
+                {
+                    "particle_id": 3,
+                    "config": {
+                        "cnn_filters": 32,
+                        "kernel_size": 5,
+                        "lstm_units": 65,
+                        "dropout_rate": 0.191,
+                        "learning_rate": 0.00121
+                    },
+                    "val_f1": 0.82324552980092,
+                    "val_acc": 0.8325409403063919
+                },
+                {
+                    "particle_id": 4,
+                    "config": {
+                        "cnn_filters": 63,
+                        "kernel_size": 5,
+                        "lstm_units": 60,
+                        "dropout_rate": 0.388,
+                        "learning_rate": 0.00188
+                    },
+                    "val_f1": 0.8103492049701062,
+                    "val_acc": 0.8219756999471738
+                },
+                {
+                    "particle_id": 5,
+                    "config": {
+                        "cnn_filters": 96,
+                        "kernel_size": 5,
+                        "lstm_units": 76,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.00122
+                    },
+                    "val_f1": 0.8614865884392034,
+                    "val_acc": 0.8615953512942419
+                },
+                {
+                    "particle_id": 6,
+                    "config": {
+                        "cnn_filters": 103,
+                        "kernel_size": 5,
+                        "lstm_units": 73,
+                        "dropout_rate": 0.395,
+                        "learning_rate": 0.00061
+                    },
+                    "val_f1": 0.80358302748497,
+                    "val_acc": 0.8129952456418383
+                }
+            ],
+            [
+                {
+                    "particle_id": 1,
+                    "config": {
+                        "cnn_filters": 92,
+                        "kernel_size": 5,
+                        "lstm_units": 77,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.00112
+                    },
+                    "val_f1": 0.8326581095125558,
+                    "val_acc": 0.8357105124141574
+                },
+                {
+                    "particle_id": 2,
+                    "config": {
+                        "cnn_filters": 91,
+                        "kernel_size": 5,
+                        "lstm_units": 90,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.00155
+                    },
+                    "val_f1": 0.8477069958783661,
+                    "val_acc": 0.8584257791864764
+                },
+                {
+                    "particle_id": 3,
+                    "config": {
+                        "cnn_filters": 52,
+                        "kernel_size": 5,
+                        "lstm_units": 70,
+                        "dropout_rate": 0.279,
+                        "learning_rate": 0.00164
+                    },
+                    "val_f1": 0.8468747077867298,
+                    "val_acc": 0.849973586899102
+                },
+                {
+                    "particle_id": 4,
+                    "config": {
+                        "cnn_filters": 72,
+                        "kernel_size": 5,
+                        "lstm_units": 80,
+                        "dropout_rate": 0.326,
+                        "learning_rate": 0.00101
+                    },
+                    "val_f1": 0.8152153560727355,
+                    "val_acc": 0.8219756999471738
+                },
+                {
+                    "particle_id": 5,
+                    "config": {
+                        "cnn_filters": 93,
+                        "kernel_size": 5,
+                        "lstm_units": 69,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.0007
+                    },
+                    "val_f1": 0.8291929134855871,
+                    "val_acc": 0.8388800845219229
+                },
+                {
+                    "particle_id": 6,
+                    "config": {
+                        "cnn_filters": 102,
+                        "kernel_size": 5,
+                        "lstm_units": 74,
+                        "dropout_rate": 0.45,
+                        "learning_rate": 0.00077
+                    },
+                    "val_f1": 0.8162562482111692,
+                    "val_acc": 0.837823560486001
+                }
+            ]
+        ]
+    }
+}

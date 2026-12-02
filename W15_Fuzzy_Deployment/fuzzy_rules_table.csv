@@ -1,0 +1,28 @@
+rule_id,max_prob,margin,kinematic_cons,activity_conf,state_conf,rationale
+R01,Low,Ambiguous,Conflict,Uncertain,Hold_Anomaly,Probabilitas rendah dan sinyal sensor bertentangan.
+R02,Low,Ambiguous,Transitional,Uncertain,Hold_Anomaly,Probabilitas rendah di fase transisi tidak stabil.
+R03,Low,Ambiguous,Consistent,Uncertain,Hold_Anomaly,Probabilitas rendah dan ambigu; tahan keputusan.
+R04,Low,Moderate,Conflict,Uncertain,Hold_Anomaly,Probabilitas rendah dan sinyal sensor bertentangan.
+R05,Low,Moderate,Transitional,Uncertain,Hold_Anomaly,Probabilitas rendah di fase transisi tidak stabil.
+R06,Low,Moderate,Consistent,Uncertain,Hold_Anomaly,Probabilitas rendah dan ambigu; tahan keputusan.
+R07,Low,Distinct,Conflict,Uncertain,Hold_Anomaly,Probabilitas rendah dan sinyal sensor bertentangan.
+R08,Low,Distinct,Transitional,Uncertain,Hold_Anomaly,Probabilitas rendah di fase transisi tidak stabil.
+R09,Low,Distinct,Consistent,Low_Review,Monitor,Distribusi probabilitas menyebar meski fisik konsisten.
+R10,Medium,Ambiguous,Conflict,Uncertain,Hold_Anomaly,Probabilitas rendah dan sinyal sensor bertentangan.
+R11,Medium,Ambiguous,Transitional,Low_Review,Monitor,Dua kelas bersaing ketat saat fase transisi gerak.
+R12,Medium,Ambiguous,Consistent,Low_Review,Monitor,Ambiguitas kelas mirip (mis. Sitting vs Standing).
+R13,Medium,Moderate,Conflict,Uncertain,Hold_Anomaly,Konflik kinematik melemahkan validitas prediksi moderat.
+R14,Medium,Moderate,Transitional,Low_Review,Monitor,Keyakinan sedang pada zona transisi; perlu pantauan.
+R15,Medium,Moderate,Consistent,Reliable,Monitor,Prediksi wajar dengan keyakinan moderat yang konsisten.
+R16,Medium,Distinct,Conflict,Uncertain,Hold_Anomaly,Konflik kinematik melemahkan validitas prediksi moderat.
+R17,Medium,Distinct,Transitional,Low_Review,Monitor,Keyakinan sedang pada zona transisi; perlu pantauan.
+R18,Medium,Distinct,Consistent,Reliable,Stable,Cukup andal: Margin antar kelas jelas dan fisik konsisten.
+R19,High,Ambiguous,Conflict,Uncertain,Hold_Anomaly,Probabilitas rendah dan sinyal sensor bertentangan.
+R20,High,Ambiguous,Transitional,Low_Review,Monitor,Dua kelas bersaing ketat saat fase transisi gerak.
+R21,High,Ambiguous,Consistent,Low_Review,Monitor,Energi sesuai namun ada dua kandidat kelas berdekatan.
+R22,High,Moderate,Conflict,Uncertain,Hold_Anomaly,Konflik kinematik melemahkan validitas prediksi moderat.
+R23,High,Moderate,Transitional,Reliable,Monitor,Probabilitas tinggi dengan margin cukup di zona transisi.
+R24,High,Moderate,Consistent,Reliable,Stable,Andal: Probabilitas tinggi dan energi fisik sesuai.
+R25,High,Distinct,Conflict,Low_Review,Hold_Anomaly,Anomali: Probabilitas NN tinggi namun energi sensor kontradiktif.
+R26,High,Distinct,Transitional,Reliable,Monitor,Prediksi tegas pada zona energi transisi antar aktivitas.
+R27,High,Distinct,Consistent,High_Trust,Stable,"Optimal: Probabilitas tinggi, margin tegas, dan fisik konsisten."

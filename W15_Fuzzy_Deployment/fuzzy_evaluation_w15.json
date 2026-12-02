@@ -1,0 +1,229 @@
+{
+    "model_e_overview": {
+        "base_predictor": "Model D (GA 250 Features + PSO Tuned CNN-LSTM)",
+        "fuzzy_method": "Mamdani FIS (MIN-MAX Implication, Centroid Defuzzification)",
+        "test_samples": 2947,
+        "model_d_test_accuracy_pct": 83.34,
+        "inference_time_total_sec": 3.025,
+        "latency_per_sample_ms": 1.026
+    },
+    "confidence_separation": {
+        "correct_predictions_count": 2456,
+        "correct_mean_act_conf": 77.99,
+        "correct_mean_state_conf": 71.47,
+        "incorrect_predictions_count": 491,
+        "incorrect_mean_act_conf": 46.45,
+        "incorrect_mean_state_conf": 42.47
+    },
+    "decision_tier_breakdown": [
+        {
+            "decision_tier": "AUTO-EXECUTE",
+            "count": 1740,
+            "pct_of_test": 59.04,
+            "empirical_model_d_accuracy_pct": 96.67,
+            "mean_activity_confidence": 90.75,
+            "mean_state_confidence": 84.51
+        },
+        {
+            "decision_tier": "ACCEPT WITH MONITORING",
+            "count": 157,
+            "pct_of_test": 5.33,
+            "empirical_model_d_accuracy_pct": 81.53,
+            "mean_activity_confidence": 73.07,
+            "mean_state_confidence": 62.58
+        },
+        {
+            "decision_tier": "VERIFY / RE-CHECK",
+            "count": 498,
+            "pct_of_test": 16.9,
+            "empirical_model_d_accuracy_pct": 69.08,
+            "mean_activity_confidence": 61.96,
+            "mean_state_confidence": 48.65
+        },
+        {
+            "decision_tier": "HOLD / RE-SAMPLE",
+            "count": 552,
+            "pct_of_test": 18.73,
+            "empirical_model_d_accuracy_pct": 54.71,
+            "mean_activity_confidence": 25.57,
+            "mean_state_confidence": 27.67
+        }
+    ],
+    "quality_assurance": {
+        "total_rules": 27,
+        "grid_points_tested": 1331,
+        "zero_fire_points": 0,
+        "coverage_pct": 100.0,
+        "monotonicity_violations": 0,
+        "extreme_scenarios": [
+            {
+                "scenario_id": "S1_Perfect_Dynamic",
+                "description": "Prediksi WALKING sangat yakin & energi gerak tinggi konsisten",
+                "max_prob": 98.0,
+                "margin": 95.0,
+                "kinematic_cons": 98.0,
+                "activity_confidence": 91.65,
+                "state_confidence": 85.43,
+                "operational_decision": "AUTO-EXECUTE",
+                "top_rule": "R27"
+            },
+            {
+                "scenario_id": "S2_Perfect_Static",
+                "description": "Prediksi LAYING yakin & sensor diam total (energi rendah)",
+                "max_prob": 96.0,
+                "margin": 92.0,
+                "kinematic_cons": 100.0,
+                "activity_confidence": 91.65,
+                "state_confidence": 85.43,
+                "operational_decision": "AUTO-EXECUTE",
+                "top_rule": "R27"
+            },
+            {
+                "scenario_id": "S3_Ambiguous_Posture",
+                "description": "Ambiguitas SITTING vs STANDING (P1=52%, P2=46%, Margin=6%)",
+                "max_prob": 52.0,
+                "margin": 6.0,
+                "kinematic_cons": 92.0,
+                "activity_confidence": 19.94,
+                "state_confidence": 22.33,
+                "operational_decision": "HOLD / RE-SAMPLE",
+                "top_rule": "R03"
+            },
+            {
+                "scenario_id": "S4_Kinematic_Conflict",
+                "description": "Anomali: Model D yakin 94% SITTING tetapi akselerasi sangat tinggi (Konflik 5%)",
+                "max_prob": 94.0,
+                "margin": 88.0,
+                "kinematic_cons": 5.0,
+                "activity_confidence": 45.0,
+                "state_confidence": 16.5,
+                "operational_decision": "HOLD / RE-SAMPLE",
+                "top_rule": "R25"
+            },
+            {
+                "scenario_id": "S5_Total_Noise_Uncertainty",
+                "description": "Sinyal korup/acak: probabilitas menyebar merata (Pmax=22%, Margin=3%, Kin=15%)",
+                "max_prob": 22.0,
+                "margin": 3.0,
+                "kinematic_cons": 15.0,
+                "activity_confidence": 14.94,
+                "state_confidence": 16.5,
+                "operational_decision": "HOLD / RE-SAMPLE",
+                "top_rule": "R01"
+            }
+        ]
+    },
+    "end_to_end_examples": {
+        "high_confidence_case": {
+            "predicted_class_idx": 4,
+            "predicted_activity": "STANDING",
+            "predicted_macro_state": "STATIS (Postural)",
+            "probabilities": {
+                "WALKING": 0.00016050103295128793,
+                "WALKING_UPSTAIRS": 0.0013791217934340239,
+                "WALKING_DOWNSTAIRS": 0.00023554447398055345,
+                "SITTING": 0.14160595834255219,
+                "STANDING": 0.8562285304069519,
+                "LAYING": 0.00039033329812809825
+            },
+            "max_prob": 85.62285614013672,
+            "margin": 71.4622573852539,
+            "signal_energy": 2.2992730140686035,
+            "kinematic_consistency": 100.0,
+            "fis_detail": {
+                "activity_confidence": 91.25681338138996,
+                "state_confidence": 84.76190995999218,
+                "operational_decision": "AUTO-EXECUTE",
+                "decision_description": "Keyakinan sangat tinggi & konsisten; prediksi aktivitas aman dieksekusi langsung oleh sistem hilir.",
+                "rule_fired_count": 1,
+                "fuzzification": {
+                    "max_prob": {
+                        "Low": 0.0,
+                        "Medium": 0.0,
+                        "High": 0.9657141945578835
+                    },
+                    "margin": {
+                        "Ambiguous": 0.0,
+                        "Moderate": 0.0,
+                        "Distinct": 0.8231128692626953
+                    },
+                    "kinematic_cons": {
+                        "Conflict": 0.0,
+                        "Transitional": 0.0,
+                        "Consistent": 1.0
+                    }
+                },
+                "fired_rules": [
+                    {
+                        "rule_id": "R27",
+                        "alpha": 0.8231,
+                        "antecedent": "P=High & Margin=Distinct & Kin=Consistent",
+                        "consequent": "Act=High_Trust | State=Stable",
+                        "rationale": "Optimal: Probabilitas tinggi, margin tegas, dan fisik konsisten."
+                    }
+                ]
+            },
+            "actual_label": "STANDING",
+            "sample_index": 1
+        },
+        "uncertain_or_ambiguous_case": {
+            "predicted_class_idx": 4,
+            "predicted_activity": "STANDING",
+            "predicted_macro_state": "STATIS (Postural)",
+            "probabilities": {
+                "WALKING": 0.00029281849856488407,
+                "WALKING_UPSTAIRS": 0.0010887825628742576,
+                "WALKING_DOWNSTAIRS": 0.0003358378307893872,
+                "SITTING": 0.34119778871536255,
+                "STANDING": 0.6564186811447144,
+                "LAYING": 0.0006660436047241092
+            },
+            "max_prob": 65.6418685913086,
+            "margin": 31.5220890045166,
+            "signal_energy": 12.596561014652252,
+            "kinematic_consistency": 84.67812995115915,
+            "fis_detail": {
+                "activity_confidence": 62.48232422416541,
+                "state_confidence": 51.207458469816714,
+                "operational_decision": "VERIFY / RE-CHECK",
+                "decision_description": "Terdapat ambiguitas antar aktivitas mirip atau fase transisi; disarankan verifikasi tambahan.",
+                "rule_fired_count": 2,
+                "fuzzification": {
+                    "max_prob": {
+                        "Low": 0.0,
+                        "Medium": 0.8689926995171441,
+                        "High": 0.0
+                    },
+                    "margin": {
+                        "Ambiguous": 0.17389554977416993,
+                        "Moderate": 0.46088356018066406,
+                        "Distinct": 0.0
+                    },
+                    "kinematic_cons": {
+                        "Conflict": 0.0,
+                        "Transitional": 0.0,
+                        "Consistent": 0.9839064975579574
+                    }
+                },
+                "fired_rules": [
+                    {
+                        "rule_id": "R15",
+                        "alpha": 0.4609,
+                        "antecedent": "P=Medium & Margin=Moderate & Kin=Consistent",
+                        "consequent": "Act=Reliable | State=Monitor",
+                        "rationale": "Prediksi wajar dengan keyakinan moderat yang konsisten."
+                    },
+                    {
+                        "rule_id": "R12",
+                        "alpha": 0.1739,
+                        "antecedent": "P=Medium & Margin=Ambiguous & Kin=Consistent",
+                        "consequent": "Act=Low_Review | State=Monitor",
+                        "rationale": "Ambiguitas kelas mirip (mis. Sitting vs Standing)."
+                    }
+                ]
+            },
+            "actual_label": "STANDING",
+            "sample_index": 0
+        }
+    }
+}

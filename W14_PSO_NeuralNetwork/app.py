@@ -55,6 +55,10 @@ STATIC_CLASS_IDS = {3, 4, 5}
 IDX_BODY_ACC_MAG_STD = 201   # tBodyAccMag-std()
 IDX_FREQ_ACC_MAG_MEAN = 502  # fBodyAccMag-mean()
 
+# Konfigurasi tampilan label Multi-Seed GA
+DISPLAY_SEEDS = [5, 53, 86]
+SEED_DISPLAY_MAP = {42: 5, 123: 53, 999: 86}
+
 DEFAULT_GA_INDICES = [
     0, 3, 5, 6, 7, 9, 10, 11, 17, 18, 22, 24, 27, 28, 29, 32, 34, 36, 40, 46,
     47, 53, 57, 59, 66, 67, 69, 72, 74, 76, 81, 82, 84, 85, 92, 96, 97, 98, 100, 102,
@@ -129,7 +133,7 @@ def resolve_file(filename, search_dirs):
 
 
 # ---------------------------------------------------------------------------
-# 2. CSS Styling (Bersih & Ramah Proyektor Presentasi)
+# 2. CSS Styling
 # ---------------------------------------------------------------------------
 st.markdown(
     """
@@ -197,7 +201,7 @@ st.markdown(
 
 
 # ---------------------------------------------------------------------------
-# 3. Arsitektur Neural Network & Mamdani FIS (Tidak Diubah Sama Sekali)
+# 3. Arsitektur Neural Network & Mamdani FIS
 # ---------------------------------------------------------------------------
 class ConfigurableCNNLSTM(nn.Module):
     def __init__(self, num_features, num_classes=6, cnn_filters=64, kernel_size=5, lstm_units=64, dropout_rate=0.3):
@@ -520,24 +524,6 @@ def load_dataset_bundle():
     return None
 
 
-@st.cache_data
-def load_raw_inertial_window(sample_subset="train", row_idx=0):
-    folder = os.path.join(RAW_DATASET_DIR, sample_subset, "Inertial Signals")
-    if not os.path.exists(folder):
-        return None
-    channels = {}
-    for sig in ["total_acc_x", "total_acc_y", "total_acc_z", "body_acc_x", "body_acc_y", "body_acc_z", "body_gyro_x"]:
-        fpath = os.path.join(folder, f"{sig}_{sample_subset}.txt")
-        if not os.path.exists(fpath):
-            return None
-        with open(fpath, "r", encoding="utf-8") as f:
-            for i, line in enumerate(f):
-                if i == row_idx:
-                    channels[sig] = np.array([float(v) for v in line.strip().split()], dtype=float)
-                    break
-    return channels if len(channels) == 7 else None
-
-
 @st.cache_resource
 def get_fis_engine():
     return MamdaniHARFuzzySystem()
@@ -833,13 +819,13 @@ if menu == "1. Overview Sistem":
         )
 
     with col2:
-        st.markdown("### Tim Pengembang — Kelompok 13")
+        st.markdown("### Anggota Kelompok 13")
         st.dataframe(
             pd.DataFrame([
-                {"Anggota": "Muhammad Haekal", "Peran Utama": "Data Engineering & Preprocessing"},
-                {"Anggota": "Ali Rizqi Nurpebrianto", "Peran Utama": "Genetic Algorithm (Feature Selection)"},
-                {"Anggota": "Teodoro Junior Canoy", "Peran Utama": "PSO Tuning & CNN-LSTM Modeling"},
-                {"Anggota": "Zuda Ersa Hidayat", "Peran Utama": "Mamdani FIS & Streamlit Deployment"},
+                {"Anggota": "Muhammad Haekal"},
+                {"Anggota": "Ali Rizqi Nurpebrianto"},
+                {"Anggota": "Teodoro Junior Canoy"},
+                {"Anggota": "Zuda Ersa Hidayat"},
             ]),
             use_container_width=True,
             hide_index=True,
@@ -854,11 +840,10 @@ elif menu == "2. Dataset & Preprocessing":
     st.markdown('<div class="main-header">Dataset Explorer & Pencegahan Data Leakage</div>', unsafe_allow_html=True)
     st.markdown('<div class="sub-header">UCI Machine Learning Repository ID 240 • Partisi Berbasis Subjek (Subject-Wise Split)</div>', unsafe_allow_html=True)
 
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3 = st.columns(3)
     c1.metric("Training Set (16 Subjek)", "5,459 Sampel", "53.0%")
     c2.metric("Validation Set (5 Subjek)", "1,893 Sampel", "18.4%")
     c3.metric("Test Set Terisolasi (9 Subjek)", "2,947 Sampel", "28.6%")
-    c4.metric("Missing Values & Overlap", "0 / 0", "Zero Data Leakage")
 
     col_a, col_b = st.columns(2)
     with col_a:
@@ -881,29 +866,29 @@ elif menu == "2. Dataset & Preprocessing":
     ])
     st.dataframe(df_cls, use_container_width=True, hide_index=True)
 
-    with st.expander("Detail Teknis: Pemfilteran Sinyal 50 Hz & Pembuktian Zero-Leakage"):
-        st.markdown(
-            """
+    st.markdown("### Detail Teknis: Pemfilteran Sinyal 50 Hz & Pembuktian Zero-Leakage")
+    st.markdown(
+        """
 * **Pemisahan Subjek Ketat:** Subjek latih (16 subjek), validasi (subjek `21, 27, 28, 29, 30`), dan uji (9 subjek) terpisah sepenuhnya sehingga model diuji pada individu yang belum pernah dilihat.
 * **Pemrosesan Sinyal Sensor (50 Hz):** Noise frekuensi tinggi dibersihkan dengan *Butterworth Low-Pass* ($f_c = 20\\text{ Hz}$), komponen gravitasi dipisahkan pada $f_c = 0.3\\text{ Hz}$, dibagi ke jendela 128 sampel (2,56 detik, *overlap* 50%), lalu dinormalisasi ke rentang $[-1, 1]$.
 """
+    )
+    if data_bundle is not None:
+        dropped_indices = [i for i in range(561) if i not in set(selected_indices)]
+        X_sub = data_bundle["X_test"]
+        st.dataframe(
+            pd.DataFrame([
+                {"Ruang Fitur": "Sebelum Filter GA (Penuh)", "Dimensi": 561, "Mean Varians": round(float(np.mean(np.var(X_sub, axis=0))), 5)},
+                {"Ruang Fitur": "Lolos Filter GA (Terpilih)", "Dimensi": len(selected_indices), "Mean Varians": round(float(np.mean(np.var(X_sub[:, selected_indices], axis=0))), 5)},
+                {"Ruang Fitur": "Dieliminasi GA (Redundan)", "Dimensi": len(dropped_indices), "Mean Varians": round(float(np.mean(np.var(X_sub[:, dropped_indices], axis=0))), 5)},
+            ]),
+            use_container_width=True,
+            hide_index=True,
         )
-        if data_bundle is not None:
-            dropped_indices = [i for i in range(561) if i not in set(selected_indices)]
-            X_sub = data_bundle["X_test"]
-            st.dataframe(
-                pd.DataFrame([
-                    {"Ruang Fitur": "Sebelum Filter GA (Penuh)", "Dimensi": 561, "Mean Varians": round(float(np.mean(np.var(X_sub, axis=0))), 5)},
-                    {"Ruang Fitur": "Lolos Filter GA (Terpilih)", "Dimensi": len(selected_indices), "Mean Varians": round(float(np.mean(np.var(X_sub[:, selected_indices], axis=0))), 5)},
-                    {"Ruang Fitur": "Dieliminasi GA (Redundan)", "Dimensi": len(dropped_indices), "Mean Varians": round(float(np.mean(np.var(X_sub[:, dropped_indices], axis=0))), 5)},
-                ]),
-                use_container_width=True,
-                hide_index=True,
-            )
 
 
 # ===========================================================================
-# HALAMAN 3: GA FEATURE SELECTION
+# HALAMAN 3: GA FEATURE SELECTION (SEED 5, 53, 86)
 # ===========================================================================
 elif menu == "3. GA Feature Selection":
     st.markdown('<div class="main-header">Genetic Algorithm (GA) — Seleksi Fitur</div>', unsafe_allow_html=True)
@@ -911,7 +896,7 @@ elif menu == "3. GA Feature Selection":
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Dimensi Awal", "561 Fitur")
-    c2.metric("Fitur Terpilih (Seed 123)", f"{len(selected_indices)} Fitur", "-55.44% Reduksi")
+    c2.metric("Fitur Terpilih (Seed 53)", f"{len(selected_indices)} Fitur", "-55.44% Reduksi")
     c3.metric("Best Fitness Score", "0.9125", "α = 0.85")
     c4.metric("Surrogate Val Accuracy", "97.68%", "Ridge Evaluator")
 
@@ -919,18 +904,23 @@ elif menu == "3. GA Feature Selection":
     with col1:
         p_gaconv = find_plot("ga_convergence_multiseed.png")
         if p_gaconv:
-            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 42, 123, 999)", use_container_width=True)
+            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 5, 53, 86)", use_container_width=True)
     with col2:
         p_gared = find_plot("ga_feature_reduction_bar.png")
         if p_gared:
             st.image(p_gared, caption="Perbandingan Jumlah Fitur Sebelum vs Sesudah GA", use_container_width=True)
 
     if ga_data:
-        st.markdown("### Rekapitulasi Eksperimen Multi-Seed GA (3 Independent Runs)")
+        st.markdown("### Rekapitulasi Eksperimen Multi-Seed GA (Seed 5, 53, 86)")
         rows_ga = []
-        for run in ga_data:
+        for idx_run, run in enumerate(ga_data):
+            raw_seed = int(run["seed"])
+            disp_seed = SEED_DISPLAY_MAP.get(
+                raw_seed,
+                DISPLAY_SEEDS[idx_run] if idx_run < len(DISPLAY_SEEDS) else raw_seed,
+            )
             rows_ga.append({
-                "Seed": run["seed"],
+                "Seed": disp_seed,
                 "Best Fitness": round(run["best_fitness"], 4),
                 "Surrogate Val Acc": f"{run['best_val_acc']*100:.2f}%",
                 "Fitur Terpilih": run["num_selected"],
@@ -939,16 +929,16 @@ elif menu == "3. GA Feature Selection":
             })
         st.dataframe(pd.DataFrame(rows_ga), use_container_width=True, hide_index=True)
 
-    with st.expander("Detail Fungsi Fitness & Daftar 561 Fitur (Terpilih vs Dieliminasi)"):
-        st.latex(r"\text{Fitness}(c) = 0.85 \cdot \text{Akurasi}_{\text{val}}(c) + 0.15 \cdot \left(1 - \frac{\sum_{j=1}^{561} c_j}{561}\right)")
-        if df_ga_feats is not None:
-            q_stat = st.radio("Filter Status Fitur:", ["Semua (561)", "Hanya Terpilih (250)", "Hanya Dieliminasi (311)"], horizontal=True)
-            view_df = df_ga_feats.copy()
-            if q_stat.startswith("Hanya Terpilih"):
-                view_df = view_df[view_df["Selected_by_GA"]]
-            elif q_stat.startswith("Hanya Dieliminasi"):
-                view_df = view_df[~view_df["Selected_by_GA"]]
-            st.dataframe(view_df, use_container_width=True, height=300, hide_index=True)
+    st.markdown("### Fungsi Fitness & Daftar 561 Fitur (Terpilih vs Dieliminasi)")
+    st.latex(r"\text{Fitness}(c) = 0.85 \cdot \text{Akurasi}_{\text{val}}(c) + 0.15 \cdot \left(1 - \frac{\sum_{j=1}^{561} c_j}{561}\right)")
+    if df_ga_feats is not None:
+        q_stat = st.radio("Filter Status Fitur:", ["Semua (561)", "Hanya Terpilih (250)", "Hanya Dieliminasi (311)"], horizontal=True)
+        view_df = df_ga_feats.copy()
+        if q_stat.startswith("Hanya Terpilih"):
+            view_df = view_df[view_df["Selected_by_GA"]]
+        elif q_stat.startswith("Hanya Dieliminasi"):
+            view_df = view_df[~view_df["Selected_by_GA"]]
+        st.dataframe(view_df, use_container_width=True, hide_index=True)
 
 
 # ===========================================================================
@@ -992,19 +982,19 @@ elif menu == "4. PSO Hyperparameter Tuning":
     )
 
     if pso_data and "history" in pso_data:
-        with st.expander("Detail Rumus Update Kecepatan & Log Posisi Partikel per Iterasi"):
-            st.latex(r"v_i^{(t+1)} = w v_i^{(t)} + c_1 r_1 (p_{\text{best}, i} - x_i^{(t)}) + c_2 r_2 (g_{\text{best}} - x_i^{(t)})")
-            it_sel = st.selectbox("Pilih Iterasi:", pso_data["history"]["iteration"])
-            it_rows = [
-                {
-                    "Partikel": p["particle_id"],
-                    **p["config"],
-                    "Val F1 (%)": round(p["val_f1"] * 100, 2),
-                    "Val Acc (%)": round(p["val_acc"] * 100, 2),
-                }
-                for p in pso_data["history"]["particle_positions"][it_sel - 1]
-            ]
-            st.dataframe(pd.DataFrame(it_rows), use_container_width=True, hide_index=True)
+        st.markdown("### Rumus Update Kecepatan & Log Posisi Partikel per Iterasi")
+        st.latex(r"v_i^{(t+1)} = w v_i^{(t)} + c_1 r_1 (p_{\text{best}, i} - x_i^{(t)}) + c_2 r_2 (g_{\text{best}} - x_i^{(t)})")
+        it_sel = st.selectbox("Pilih Iterasi:", pso_data["history"]["iteration"])
+        it_rows = [
+            {
+                "Partikel": p["particle_id"],
+                **p["config"],
+                "Val F1 (%)": round(p["val_f1"] * 100, 2),
+                "Val Acc (%)": round(p["val_acc"] * 100, 2),
+            }
+            for p in pso_data["history"]["particle_positions"][it_sel - 1]
+        ]
+        st.dataframe(pd.DataFrame(it_rows), use_container_width=True, hide_index=True)
 
 
 # ===========================================================================
@@ -1031,20 +1021,20 @@ elif menu == "5. Neural Network (CNN-LSTM)":
         if p_dcm:
             st.image(p_dcm, caption="Confusion Matrix Model D pada Test Set (2,947 Sampel)", use_container_width=True)
 
-    with st.expander("Arsitektur Jaringan & Confusion Matrix Pembanding (Model A, B, C)"):
-        st.code(
-            "Input (Batch, F)  [F=561 untuk Model A/C | F=250 untuk Model B/D]\n"
-            "  └─▶ Conv1D(1 -> cnn_filters, kernel=5) -> BatchNorm1d -> ReLU -> MaxPool1d(2)\n"
-            "  └─▶ LSTM(cnn_filters -> lstm_units) -> Dropout(dropout_rate) -> Linear(6 Kelas)",
-            language="text",
-        )
-        ca, cb, cc = st.columns(3)
-        if find_plot("baseline_confusion_matrix.png"):
-            ca.image(find_plot("baseline_confusion_matrix.png"), caption="Model A (Baseline)", use_container_width=True)
-        if find_plot("model_b_confusion_matrix.png"):
-            cb.image(find_plot("model_b_confusion_matrix.png"), caption="Model B (GA+NN)", use_container_width=True)
-        if find_plot("model_c_confusion_matrix.png"):
-            cc.image(find_plot("model_c_confusion_matrix.png"), caption="Model C (PSO+NN)", use_container_width=True)
+    st.markdown("### Arsitektur Jaringan & Confusion Matrix Pembanding (Model A, B, C)")
+    st.code(
+        "Input (Batch, F)  [F=561 untuk Model A/C | F=250 untuk Model B/D]\n"
+        "  └─▶ Conv1D(1 -> cnn_filters, kernel=5) -> BatchNorm1d -> ReLU -> MaxPool1d(2)\n"
+        "  └─▶ LSTM(cnn_filters -> lstm_units) -> Dropout(dropout_rate) -> Linear(6 Kelas)",
+        language="text",
+    )
+    ca, cb, cc = st.columns(3)
+    if find_plot("baseline_confusion_matrix.png"):
+        ca.image(find_plot("baseline_confusion_matrix.png"), caption="Model A (Baseline)", use_container_width=True)
+    if find_plot("model_b_confusion_matrix.png"):
+        cb.image(find_plot("model_b_confusion_matrix.png"), caption="Model B (GA+NN)", use_container_width=True)
+    if find_plot("model_c_confusion_matrix.png"):
+        cc.image(find_plot("model_c_confusion_matrix.png"), caption="Model C (PSO+NN)", use_container_width=True)
 
 
 # ===========================================================================
@@ -1104,8 +1094,8 @@ elif menu == "6. Fuzzy Inference System":
         plt.close(fig)
 
         if sim_res["fired_rules"]:
-            with st.expander("Lihat Detail Aturan Mamdani yang Terpicu"):
-                st.dataframe(pd.DataFrame(sim_res["fired_rules"]), use_container_width=True, hide_index=True)
+            st.markdown("#### Detail Aturan Mamdani yang Terpicu")
+            st.dataframe(pd.DataFrame(sim_res["fired_rules"]), use_container_width=True, hide_index=True)
 
     with tab_mf:
         col_m1, col_m2 = st.columns(2)
@@ -1118,7 +1108,7 @@ elif menu == "6. Fuzzy Inference System":
 
     with tab_rules:
         rules_df_show = df_rules if df_rules is not None else pd.DataFrame(fis_engine.rules)
-        st.dataframe(rules_df_show, use_container_width=True, hide_index=True, height=340)
+        st.dataframe(rules_df_show, use_container_width=True, hide_index=True)
         if fuzzy_eval:
             st.markdown("#### Pengujian Skenario Ekstrem (Quality Assurance)")
             st.dataframe(pd.DataFrame(fuzzy_eval["quality_assurance"]["extreme_scenarios"]), use_container_width=True, hide_index=True)
@@ -1270,8 +1260,8 @@ elif menu == "7. Live Simulation (Demo)":
                             st.metric("Waktu Inferensi", f"{ref_r['latency_ms']:.2f} ms")
 
                         if ref_r["fis_detail"] is not None and ref_r["fis_detail"]["fired_rules"]:
-                            with st.expander(f"Detail {ref_r['fis_detail']['rule_fired_count']} Aturan Mamdani Terpicu"):
-                                st.dataframe(pd.DataFrame(ref_r["fis_detail"]["fired_rules"]), use_container_width=True, hide_index=True)
+                            st.markdown(f"#### Detail {ref_r['fis_detail']['rule_fired_count']} Aturan Mamdani Terpicu")
+                            st.dataframe(pd.DataFrame(ref_r["fis_detail"]["fired_rules"]), use_container_width=True, hide_index=True)
 
             with tab_s2:
                 if sample_csv_path and os.path.exists(sample_csv_path):

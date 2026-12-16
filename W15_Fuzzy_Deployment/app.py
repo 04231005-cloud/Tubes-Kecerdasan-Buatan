@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
+import torch
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
@@ -21,6 +22,7 @@ if BASE_DIR not in sys.path:
 
 from fuzzy_decision_layer import (
     ACTIVITY_NAMES,
+    ConfigurableCNNLSTM,
     MamdaniHARFuzzySystem,
     ModelEHybridPipeline,
     eval_mf_curve,
@@ -36,10 +38,14 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+PARENT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
 PLOTS_DIR = os.path.join(BASE_DIR, "plots")
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "artifacts")
 UPSTREAM_PLOTS_DIR = os.path.join(ARTIFACTS_DIR, "plots")
 
+MODEL_A_PATH = os.path.join(PARENT_DIR, "W12_Data_Preprocessing_Baseline", "baseline_cnn_lstm.pt")
+MODEL_B_PATH = os.path.join(PARENT_DIR, "W13_Genetic_Algorithm", "model_b_ga_cnn_lstm.pt")
+MODEL_C_PATH = os.path.join(PARENT_DIR, "W14_PSO_NeuralNetwork", "model_c_pso_cnn_lstm.pt")
 MODEL_D_PATH = os.path.join(ARTIFACTS_DIR, "model_d_ga_pso_cnn_lstm.pt")
 COMP_W14_PATH = os.path.join(ARTIFACTS_DIR, "model_comparison_w14.json")
 PSO_PATH = os.path.join(ARTIFACTS_DIR, "pso_results.json")
@@ -158,6 +164,97 @@ def get_model_e_pipeline(selected_indices_tuple):
 
 
 @st.cache_resource
+def load_trained_models():
+    """Memuat seluruh model CNN-LSTM yang sebelumnya ditraining (Model A, B, C, D)."""
+    model_specs = {
+        "Model A (Baseline CNN-LSTM)": {
+            "path": MODEL_A_PATH,
+            "uses_ga": False,
+            "default_cfg": {"cnn_filters": 64, "kernel_size": 5, "lstm_units": 64, "dropout_rate": 0.3},
+        },
+        "Model B (GA + CNN-LSTM)": {
+            "path": MODEL_B_PATH,
+            "uses_ga": True,
+            "default_cfg": {"cnn_filters": 64, "kernel_size": 5, "lstm_units": 64, "dropout_rate": 0.3},
+        },
+        "Model C (PSO + CNN-LSTM)": {
+            "path": MODEL_C_PATH,
+            "uses_ga": False,
+            "default_cfg": {"cnn_filters": 96, "kernel_size": 5, "lstm_units": 76, "dropout_rate": 0.45},
+        },
+        "Model D (GA + PSO + CNN-LSTM)": {
+            "path": MODEL_D_PATH,
+            "uses_ga": True,
+            "default_cfg": {"cnn_filters": 96, "kernel_size": 5, "lstm_units": 76, "dropout_rate": 0.45},
+        },
+    }
+    loaded = {}
+    for label, meta in model_specs.items():
+        if os.path.exists(meta["path"]):
+            ckpt = torch.load(meta["path"], map_location="cpu", weights_only=False)
+            cfg = ckpt.get("config", meta["default_cfg"])
+            net = ConfigurableCNNLSTM(
+                num_features=int(ckpt.get("num_features", 250 if meta["uses_ga"] else 561)),
+                num_classes=int(ckpt.get("num_classes", 6)),
+                cnn_filters=int(cfg.get("cnn_filters", 64)),
+                kernel_size=int(cfg.get("kernel_size", 5)),
+                lstm_units=int(cfg.get("lstm_units", 64)),
+                dropout_rate=float(cfg.get("dropout_rate", 0.3)),
+            )
+            net.load_state_dict(ckpt["model_state_dict"])
+            net.eval()
+            loaded[label] = {"model": net, "uses_ga": meta["uses_ga"]}
+    return loaded
+
+
+def predict_with_selected_model(model_label, X_mat, trained_models, pipeline_e, selected_indices, fis_engine):
+    """Menjalankan inferensi menggunakan Model A, B, C, D, atau Model E (+ Mamdani FIS)."""
+    X_arr = np.asarray(X_mat, dtype=np.float32)
+    if X_arr.ndim == 1:
+        X_arr = X_arr.reshape(1, -1)
+
+    if model_label == "Model E (Model D + Mamdani FIS)" and pipeline_e is not None:
+        out = pipeline_e.predict_batch(X_arr)
+        return {**out, "has_fis": True}
+
+    entry = trained_models[model_label]
+    if entry["uses_ga"]:
+        if X_arr.shape[1] == 561:
+            X_in = X_arr[:, selected_indices]
+        elif X_arr.shape[1] == len(selected_indices):
+            X_in = X_arr
+        else:
+            raise ValueError(f"Dimensi fitur input ({X_arr.shape[1]}) harus 561 atau {len(selected_indices)}.")
+    else:
+        if X_arr.shape[1] != 561:
+            raise ValueError(f"{model_label} membutuhkan 561 fitur penuh (input saat ini: {X_arr.shape[1]}).")
+        X_in = X_arr
+
+    probs_list = []
+    with torch.no_grad():
+        for i in range(0, len(X_in), 256):
+            bx = torch.tensor(X_in[i : i + 256], dtype=torch.float32)
+            probs_list.append(torch.softmax(entry["model"](bx), dim=1).numpy())
+    probs = np.vstack(probs_list)
+    preds = np.argmax(probs, axis=1)
+    sp = np.sort(probs, axis=1)
+    max_probs = sp[:, -1] * 100.0
+    margins = (sp[:, -1] - sp[:, -2]) * 100.0
+    energies = np.array([fis_engine.compute_signal_energy_from_features(X_arr[i], selected_indices) for i in range(len(X_arr))])
+    kin_cons = np.array([fis_engine.compute_kinematic_consistency(int(preds[i]), energies[i]) for i in range(len(X_arr))])
+    return {
+        "probs": probs,
+        "pred_indices": preds,
+        "pred_labels": [ACTIVITY_NAMES[int(i)] for i in preds],
+        "max_prob": max_probs,
+        "margin": margins,
+        "signal_energy": energies,
+        "kinematic_consistency": kin_cons,
+        "has_fis": False,
+    }
+
+
+@st.cache_resource
 def get_fis_engine():
     return MamdaniHARFuzzySystem()
 
@@ -182,6 +279,7 @@ fis_engine = get_fis_engine()
 
 selected_indices = comp_w14["selected_indices"] if comp_w14 else []
 pipeline_e = get_model_e_pipeline(tuple(selected_indices)) if selected_indices else None
+trained_models = load_trained_models()
 
 
 # ---------------------------------------------------------------------------
@@ -264,10 +362,9 @@ if menu == "1. Overview":
         )
         if fuzzy_eval:
             ov = fuzzy_eval["model_e_overview"]
-            c1, c2, c3 = st.columns(3)
+            c1, c2 = st.columns(2)
             c1.metric("Fitur Terpakai (GA)", "250 / 561", "-55.4%")
             c2.metric("Akurasi Model D (Test)", f"{ov['model_d_test_accuracy_pct']:.2f}%")
-            c3.metric("Latensi End-to-End", f"{ov['latency_per_sample_ms']:.2f} ms/sampel")
 
     with col2:
         st.markdown("### Identitas Kelompok 13")
@@ -466,19 +563,16 @@ elif menu == "6. Fuzzy Inference":
     st.markdown('<div class="sub-header">Transformasi Probabilitas Model D & Konsistensi Kinematik Menjadi Activity & State Confidence</div>', unsafe_allow_html=True)
 
     if fuzzy_eval:
-        qa = fuzzy_eval["quality_assurance"]
         sep = fuzzy_eval["confidence_separation"]
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Total Aturan Mamdani", f"{qa['total_rules']} Rules")
-        c2.metric("Cakupan Ruang (Grid 1,331)", f"{qa['coverage_pct']:.1f}%", "0 Dead Zones")
-        c3.metric("Mean Conf. (Prediksi Benar)", f"{sep['correct_mean_act_conf']:.2f}%")
-        c4.metric("Mean Conf. (Prediksi Salah)", f"{sep['incorrect_mean_act_conf']:.2f}%", f"Gap +{sep['correct_mean_act_conf']-sep['incorrect_mean_act_conf']:.1f}%")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Total Aturan Mamdani", "27 Rules")
+        c2.metric("Mean Conf. (Prediksi Benar)", f"{sep['correct_mean_act_conf']:.2f}%")
+        c3.metric("Mean Conf. (Prediksi Salah)", f"{sep['incorrect_mean_act_conf']:.2f}%", f"Gap +{sep['correct_mean_act_conf']-sep['incorrect_mean_act_conf']:.1f}%")
 
-    tab_mf, tab_sim, tab_rules, tab_qa = st.tabs([
+    tab_mf, tab_sim, tab_rules = st.tabs([
         "1. Fungsi Keanggotaan & Surface",
         "2. Simulator Interaktif Mamdani",
         "3. Tabel 27 Aturan Lengkap",
-        "4. Quality Assurance & Skenario Ekstrem",
     ])
 
     with tab_mf:
@@ -533,27 +627,31 @@ elif menu == "6. Fuzzy Inference":
         if df_rules is not None:
             st.dataframe(df_rules, width="stretch", hide_index=True, height=450)
 
-    with tab_qa:
-        if fuzzy_eval:
-            st.markdown("#### Uji 5 Skenario Ekstrem & Edge-Case")
-            st.dataframe(pd.DataFrame(fuzzy_eval["quality_assurance"]["extreme_scenarios"]), width="stretch", hide_index=True)
-            st.success("Hasil QA: Monotonicity Violations = 0 | Grid Coverage = 100.00% | Seluruh skenario ekstrem menghasilkan keputusan logis.")
-
 
 # ===========================================================================
-# MODUL 7: PREDICTION / SIMULATION (LIVE MODEL E END-TO-END)
+# MODUL 7: PREDICTION / SIMULATION (MODEL A, B, C, D & MODEL E)
 # ===========================================================================
 elif menu == "7. Prediction / Simulation":
-    st.markdown('<div class="main-header">Prediksi & Simulasi End-to-End (Model E)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Input Sensor -> Seleksi 250 Fitur GA -> Prediksi CNN-LSTM (Model D) -> Keputusan Mamdani FIS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="main-header">Prediksi & Simulasi End-to-End</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Pilih Model Terlatih (Model A, Model B, Model C, Model D, atau Model E + Mamdani FIS) untuk Simulasi Prediksi</div>', unsafe_allow_html=True)
 
-    if pipeline_e is None:
-        st.error("Model D checkpoint tidak ditemukan di folder artifacts/.")
+    sim_model_options = list(trained_models.keys())
+    if pipeline_e is not None:
+        sim_model_options.append("Model E (Model D + Mamdani FIS)")
+
+    if not sim_model_options:
+        st.error("Checkpoint model (.pt) tidak ditemukan.")
     else:
-        tab_sample, tab_csv, tab_manual = st.tabs([
+        default_idx = sim_model_options.index("Model E (Model D + Mamdani FIS)") if "Model E (Model D + Mamdani FIS)" in sim_model_options else 0
+        chosen_sim_model = st.selectbox(
+            "Pilih Model yang Digunakan untuk Prediksi:",
+            options=sim_model_options,
+            index=default_idx,
+        )
+
+        tab_sample, tab_csv = st.tabs([
             "A. Uji Sampel Nyata Test Set",
             "B. Upload File CSV (Batch Inference)",
-            "C. Simulasi Skenario Ekstrem & Manual",
         ])
 
         with tab_sample:
@@ -582,45 +680,61 @@ elif menu == "7. Prediction / Simulation":
                 x_vec = test_bundle["X"][s_idx]
                 actual_act = test_bundle["activity_names"][int(test_bundle["y"][s_idx])]
 
-                res = pipeline_e.predict_single_detailed(x_vec)
-                fis_d = res["fis_detail"]
-                is_match = res["predicted_activity"] == actual_act
+                batch_single = predict_with_selected_model(
+                    chosen_sim_model, x_vec, trained_models, pipeline_e, selected_indices, fis_engine
+                )
+                pred_act = batch_single["pred_labels"][0]
+                max_p = float(batch_single["max_prob"][0])
+                marg_p = float(batch_single["margin"][0])
+                sig_e = float(batch_single["signal_energy"][0])
+                kin_c = float(batch_single["kinematic_consistency"][0])
+                probs_vec = batch_single["probs"][0]
+                is_match = pred_act == actual_act
 
                 st.markdown("---")
-                c1, c2, c3, c4, c5 = st.columns(5)
-                c1.metric("Prediksi Model D", res["predicted_activity"], "Benar" if is_match else f"Aktual: {actual_act}")
-                c2.metric("Max Probability", f"{res['max_prob']:.2f}%", f"Margin: {res['margin']:.2f}%")
-                c3.metric("Signal Energy", f"{res['signal_energy']:.1f}%", f"Kin. Cons: {res['kinematic_consistency']:.1f}%")
-                c4.metric("Activity Confidence", f"{fis_d['activity_confidence']:.2f}%")
-                c5.metric("State Confidence", f"{fis_d['state_confidence']:.2f}%")
+                if batch_single["has_fis"]:
+                    fis_d = fis_engine.infer(max_p, marg_p, kin_c, return_details=True)
+                    c1, c2, c3, c4, c5 = st.columns(5)
+                    c1.metric("Prediksi Model D", pred_act, "Benar" if is_match else f"Aktual: {actual_act}")
+                    c2.metric("Max Probability", f"{max_p:.2f}%", f"Margin: {marg_p:.2f}%")
+                    c3.metric("Signal Energy", f"{sig_e:.1f}%", f"Kin. Cons: {kin_c:.1f}%")
+                    c4.metric("Activity Confidence", f"{fis_d['activity_confidence']:.2f}%")
+                    c5.metric("State Confidence", f"{fis_d['state_confidence']:.2f}%")
+                    render_decision_banner(fis_d["operational_decision"], fis_d["decision_description"])
+                else:
+                    fis_d = None
+                    c1, c2, c3, c4 = st.columns(4)
+                    c1.metric(f"Prediksi ({chosen_sim_model.split(' (')[0]})", pred_act, "Benar" if is_match else f"Aktual: {actual_act}")
+                    c2.metric("Max Probability", f"{max_p:.2f}%", f"Margin: {marg_p:.2f}%")
+                    c3.metric("Signal Energy", f"{sig_e:.1f}%", f"Kin. Cons: {kin_c:.1f}%")
+                    c4.metric("Label Aktual", actual_act, "Sesuai" if is_match else "Tidak Sesuai")
 
-                render_decision_banner(fis_d["operational_decision"], fis_d["decision_description"])
-
-                col_g1, col_g2 = st.columns([1.3, 1.0])
+                col_g1, col_g2 = st.columns([1.3, 1.0]) if fis_d else (st.container(), None)
                 with col_g1:
                     probs_df = pd.DataFrame({
-                        "Aktivitas": list(res["probabilities"].keys()),
-                        "Probabilitas (%)": [v * 100.0 for v in res["probabilities"].values()],
+                        "Aktivitas": ACTIVITY_NAMES,
+                        "Probabilitas (%)": probs_vec * 100.0,
                     })
                     fig, ax = plt.subplots(figsize=(6.5, 3.2))
-                    cols_bar = ["#1E8449" if act == res["predicted_activity"] else "#7F8C8D" for act in probs_df["Aktivitas"]]
+                    cols_bar = ["#1E8449" if act == pred_act else "#7F8C8D" for act in probs_df["Aktivitas"]]
                     ax.barh(probs_df["Aktivitas"], probs_df["Probabilitas (%)"], color=cols_bar)
                     ax.set_xlim(0, 105)
                     ax.set_xlabel("Probabilitas Softmax (%)")
-                    ax.set_title("Distribusi Probabilitas Output Model D", fontweight="bold")
+                    ax.set_title(f"Distribusi Probabilitas Output {chosen_sim_model}", fontweight="bold")
                     ax.invert_yaxis()
                     ax.grid(axis="x", linestyle="--", alpha=0.4)
                     plt.tight_layout()
                     st.pyplot(fig)
                     plt.close(fig)
 
-                with col_g2:
-                    st.markdown("**Jejak Aturan Mamdani Aktif:**")
-                    if fis_d["fired_rules"]:
-                        st.dataframe(pd.DataFrame(fis_d["fired_rules"]), width="stretch", hide_index=True)
+                if col_g2 is not None and fis_d is not None:
+                    with col_g2:
+                        st.markdown("**Jejak Aturan Mamdani Aktif:**")
+                        if fis_d["fired_rules"]:
+                            st.dataframe(pd.DataFrame(fis_d["fired_rules"]), width="stretch", hide_index=True)
 
         with tab_csv:
-            st.markdown("Unggah file `.csv` berisi vektor fitur UCI HAR (**561 fitur penuh** atau **250 fitur terpilih GA**, tanpa kolom label).")
+            st.markdown("Unggah file `.csv` berisi vektor fitur UCI HAR (**561 fitur penuh** untuk Model A–E, atau **250 fitur terpilih GA** untuk Model B/D/E).")
             if os.path.exists(SAMPLE_CSV_PATH):
                 with open(SAMPLE_CSV_PATH, "rb") as f_csv:
                     st.download_button(
@@ -637,67 +751,33 @@ elif menu == "7. Prediction / Simulation":
                     X_up = np.nan_to_num(df_up.select_dtypes(include=[np.number]).values, nan=0.0)
                     if X_up.shape[0] == 0:
                         raise ValueError("File CSV tidak memiliki baris data numerik.")
-                    batch_out = pipeline_e.predict_batch(X_up)
-                    df_res = pd.DataFrame({
+                    batch_out = predict_with_selected_model(
+                        chosen_sim_model, X_up, trained_models, pipeline_e, selected_indices, fis_engine
+                    )
+                    res_dict = {
                         "Sampel": np.arange(len(X_up)),
+                        "Model": chosen_sim_model,
                         "Prediksi_Aktivitas": batch_out["pred_labels"],
                         "Max_Prob (%)": np.round(batch_out["max_prob"], 2),
                         "Margin (%)": np.round(batch_out["margin"], 2),
                         "Signal_Energy (%)": np.round(batch_out["signal_energy"], 2),
                         "Kinematic_Cons (%)": np.round(batch_out["kinematic_consistency"], 2),
-                        "Activity_Confidence (%)": np.round(batch_out["activity_confidence"], 2),
-                        "State_Confidence (%)": np.round(batch_out["state_confidence"], 2),
-                        "Operational_Decision": batch_out["operational_decision"],
-                    })
-                    st.success(f"Inferensi batch selesai untuk {len(df_res)} sampel!")
+                    }
+                    if batch_out["has_fis"]:
+                        res_dict["Activity_Confidence (%)"] = np.round(batch_out["activity_confidence"], 2)
+                        res_dict["State_Confidence (%)"] = np.round(batch_out["state_confidence"], 2)
+                        res_dict["Operational_Decision"] = batch_out["operational_decision"]
+                    df_res = pd.DataFrame(res_dict)
+                    st.success(f"Inferensi batch ({chosen_sim_model}) selesai untuk {len(df_res)} sampel!")
                     st.dataframe(df_res, width="stretch", hide_index=True)
                     st.download_button(
-                        "Download Hasil Inferensi Model E (.csv)",
+                        "Download Hasil Inferensi (.csv)",
                         data=df_res.to_csv(index=False).encode("utf-8"),
-                        file_name="model_e_predictions.csv",
+                        file_name="model_predictions.csv",
                         mime="text/csv",
                     )
                 except Exception as exc:
                     st.error(f"Gagal memproses CSV: {exc}")
-
-        with tab_manual:
-            st.markdown("#### Uji Cepat Kondisi Input ke Lapisan Keputusan Fuzzy")
-            preset = st.selectbox(
-                "Pilih Preset Uji Skenario:",
-                [
-                    "Custom Input Manual",
-                    "S1: Dynamic Jelas (WALKING, Pmax=98%, Margin=95%, Energy=48%)",
-                    "S3: Ambigu Postural (SITTING vs STANDING, Pmax=52%, Margin=6%, Energy=3%)",
-                    "S4: Konflik Kinematik (Prediksi SITTING 94%, tetapi Energy=65%!)",
-                    "S5: Sinyal Rusak / Noise (Pmax=22%, Margin=3%, Energy=50%)",
-                ],
-            )
-            if preset.startswith("S1"):
-                def_cls, def_p, def_m, def_e = "WALKING", 98.0, 95.0, 48.0
-            elif preset.startswith("S3"):
-                def_cls, def_p, def_m, def_e = "SITTING", 52.0, 6.0, 3.0
-            elif preset.startswith("S4"):
-                def_cls, def_p, def_m, def_e = "SITTING", 94.0, 88.0, 65.0
-            elif preset.startswith("S5"):
-                def_cls, def_p, def_m, def_e = "WALKING", 22.0, 3.0, 50.0
-            else:
-                def_cls, def_p, def_m, def_e = "STANDING", 85.0, 68.0, 5.0
-
-            mc1, mc2, mc3, mc4 = st.columns(4)
-            m_cls = mc1.selectbox("Kelas Prediksi NN", ACTIVITY_NAMES, index=ACTIVITY_NAMES.index(def_cls))
-            m_pmax = mc2.number_input("Max Prob (%)", 0.0, 100.0, def_p)
-            m_margin = mc3.number_input("Margin P1-P2 (%)", 0.0, 100.0, def_m)
-            m_energy = mc4.number_input("Signal Energy (%)", 0.0, 100.0, def_e)
-
-            cls_idx = ACTIVITY_NAMES.index(m_cls)
-            k_cons = fis_engine.compute_kinematic_consistency(cls_idx, m_energy)
-            man_out = fis_engine.infer(m_pmax, m_margin, k_cons, return_details=True)
-
-            rc1, rc2, rc3 = st.columns(3)
-            rc1.metric("Kinematic Consistency", f"{k_cons:.1f}%")
-            rc2.metric("Activity Confidence", f"{man_out['activity_confidence']:.2f}%")
-            rc3.metric("State Confidence", f"{man_out['state_confidence']:.2f}%")
-            render_decision_banner(man_out["operational_decision"], man_out["decision_description"])
 
 
 # ===========================================================================

@@ -8,11 +8,16 @@ Pipeline: Data UCI HAR -> GA (250 Fitur) -> PSO -> CNN-LSTM (Model D) -> Mamdani
 """
 
 import os
+import sys
 import json
 import numpy as np
 import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
 
 from fuzzy_decision_layer import (
     ACTIVITY_NAMES,
@@ -31,7 +36,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PLOTS_DIR = os.path.join(BASE_DIR, "plots")
 ARTIFACTS_DIR = os.path.join(BASE_DIR, "artifacts")
 UPSTREAM_PLOTS_DIR = os.path.join(ARTIFACTS_DIR, "plots")
@@ -111,7 +115,7 @@ st.markdown(
 @st.cache_data
 def load_json_safe(path):
     if os.path.exists(path):
-        with open(path, "r") as f:
+        with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
     return None
 
@@ -253,28 +257,32 @@ if menu == "1. Overview":
             "  ├─▶ Subject-Wise Split (16 Train | 5 Val | 9 Test - Zero Data Leakage)\n"
             "  ├─▶ [W13] Genetic Algorithm (Reduksi 561 -> 250 Fitur Kunci, -55.4%)\n"
             "  ├─▶ [W14] Particle Swarm Optimization (Tuning 5 Hyperparameter CNN-LSTM)\n"
-            "  ├─▶ [W14] Model D (GA + PSO + CNN-LSTM)\n"
+            "  ├─▶ [W14] Model D (GA + PSO + CNN-LSTM) -> 6 Probabilitas Softmax\n"
             "  └─▶ [W15] Mamdani FIS Layer (27 Rules, Centroid CoA)\n"
+            "         └─▶ Activity Confidence + State Confidence + Operational Decision",
             language="text",
         )
         if fuzzy_eval:
             ov = fuzzy_eval["model_e_overview"]
             c1, c2, c3 = st.columns(3)
+            c1.metric("Fitur Terpakai (GA)", "250 / 561", "-55.4%")
+            c2.metric("Akurasi Model D (Test)", f"{ov['model_d_test_accuracy_pct']:.2f}%")
+            c3.metric("Latensi End-to-End", f"{ov['latency_per_sample_ms']:.2f} ms/sampel")
 
     with col2:
         st.markdown("### Identitas Kelompok 13")
         st.markdown(
             """
-* **Ali Rizqi Nurpebrianto** — *04231005*
-* **Muhammad Haekal** — *04231053*
-* **Teodoro Junior Canoy** — *04231086*
-* **Zuda Ersa Hidayat** — *04231094*
+* **Muhammad Haekal** — *Data Engineer & Pipeline Lead*
+* **Ali Rizqi Nurpebrianto** — *GA Optimization Specialist*
+* **Teodoro Junior Canoy** — *Deep Learning & PSO Lead*
+* **Zuda Ersa Hidayat** — *Fuzzy Logic & Deployment Lead*
 
 **Informasi Akademik:**
-* Mata Kuliah: Kecerdasan Buatan (TE2514031)
+* Mata Kuliah: Kecerdasan Buatan (`TE2514031`)
 * Dosen Pengampu: Ir. Muhammad Ridho Dewanto, S.T., M.T.
 * Institusi: Institut Teknologi Kalimantan (ITK)
-* Sumber Data: UCI ML Repository ID 240 (Human Activity Recognition Using Smartphones)
+* Sumber Data: UCI ML Repository ID 240 (`Human Activity Recognition Using Smartphones`)
 """
         )
 
@@ -302,10 +310,10 @@ elif menu == "2. Dataset Explorer":
     p_sig = find_plot("eda_sensor_signals.png")
     with col_a:
         if p_dist:
-            st.image(p_dist, caption="Distribusi 6 Kelas Aktivitas pada Train, Validation, dan Test", use_container_width=True)
+            st.image(p_dist, caption="Distribusi 6 Kelas Aktivitas pada Train, Validation, dan Test", width="stretch")
     with col_b:
         if p_sig:
-            st.image(p_sig, caption="Profil Sinyal Sensor Akselerometer & Giroskop Antar Aktivitas", use_container_width=True)
+            st.image(p_sig, caption="Profil Sinyal Sensor Akselerometer & Giroskop Antar Aktivitas", width="stretch")
 
     st.markdown("### Ringkasan 6 Kelas Target Aktivitas")
     df_cls = pd.DataFrame([
@@ -316,7 +324,7 @@ elif menu == "2. Dataset Explorer":
         {"ID": 5, "Aktivitas": "STANDING", "Kategori Makro": "Statis (Postural)", "Train": 1009, "Val": 365, "Test": 532},
         {"ID": 6, "Aktivitas": "LAYING", "Kategori Makro": "Statis (Postural)", "Train": 1042, "Val": 365, "Test": 537},
     ])
-    st.dataframe(df_cls, use_container_width=True, hide_index=True)
+    st.dataframe(df_cls, width="stretch", hide_index=True)
 
 
 # ===========================================================================
@@ -339,10 +347,10 @@ elif menu == "3. GA Optimization":
     p_gared = find_plot("ga_feature_reduction_bar.png")
     with col1:
         if p_gaconv:
-            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 42, 123, 2025)", use_container_width=True)
+            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 42, 123, 2025)", width="stretch")
     with col2:
         if p_gared:
-            st.image(p_gared, caption="Efisiensi Reduksi Dimensi Fitur oleh GA", use_container_width=True)
+            st.image(p_gared, caption="Efisiensi Reduksi Dimensi Fitur oleh GA", width="stretch")
 
     if ga_data:
         st.markdown("### Statistik Eksperimen Multi-Seed GA")
@@ -356,13 +364,13 @@ elif menu == "3. GA Optimization":
                 "Reduksi": f"{run['reduction_pct']:.2f}%",
                 "Durasi (detik)": round(run["elapsed_seconds"], 2),
             })
-        st.dataframe(pd.DataFrame(rows_ga), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows_ga), width="stretch", hide_index=True)
 
     if df_ga_feats is not None:
         with st.expander("Lihat Daftar 250 Fitur Terpilih (Hasil Seed Terbaik 123)"):
             q = st.text_input("Filter nama fitur (mis. Mag, Gyro, sma):", "")
             view_df = df_ga_feats[df_ga_feats.iloc[:, 1].astype(str).str.contains(q, case=False)] if q else df_ga_feats
-            st.dataframe(view_df, use_container_width=True, height=260)
+            st.dataframe(view_df, width="stretch", height=260)
 
 
 # ===========================================================================
@@ -387,10 +395,10 @@ elif menu == "4. PSO Optimization":
     p_psotraj = find_plot("pso_particle_trajectories.png")
     with col1:
         if p_psoconv:
-            st.image(p_psoconv, caption="Kurva Konvergensi gbest PSO (5 Iterasi x 6 Partikel)", use_container_width=True)
+            st.image(p_psoconv, caption="Kurva Konvergensi gbest PSO (5 Iterasi x 6 Partikel)", width="stretch")
     with col2:
         if p_psotraj:
-            st.image(p_psotraj, caption="Trajektori Eksplorasi Partikel pada Ruang Hyperparameter", use_container_width=True)
+            st.image(p_psotraj, caption="Trajektori Eksplorasi Partikel pada Ruang Hyperparameter", width="stretch")
 
     st.markdown("### Batas Ruang Pencarian & Parameter Swarm")
     st.dataframe(
@@ -401,7 +409,7 @@ elif menu == "4. PSO Optimization":
             {"Hyperparameter": "dropout_rate", "Rentang Pencarian": "[0.10, 0.45]", "Nilai Optimal gbest": "0.45"},
             {"Hyperparameter": "learning_rate", "Rentang Pencarian": "[0.0005, 0.0040]", "Nilai Optimal gbest": "0.00122"},
         ]),
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -435,19 +443,19 @@ elif menu == "5. Neural Network":
     p_dcm = find_plot("model_d_confusion_matrix.png")
     with col1:
         if p_dcurve:
-            st.image(p_dcurve, caption="Kurva Training & Validation Loss/Accuracy Model D (12 Epoch)", use_container_width=True)
+            st.image(p_dcurve, caption="Kurva Training & Validation Loss/Accuracy Model D (12 Epoch)", width="stretch")
     with col2:
         if p_dcm:
-            st.image(p_dcm, caption="Confusion Matrix Model D pada Isolated Test Set (2,947 Sampel)", use_container_width=True)
+            st.image(p_dcm, caption="Confusion Matrix Model D pada Isolated Test Set (2,947 Sampel)", width="stretch")
 
     with st.expander("Lihat Confusion Matrix Model Pembanding Lainnya (Model A, B, C)"):
         ca, cb, cc = st.columns(3)
         if find_plot("baseline_confusion_matrix.png"):
-            ca.image(find_plot("baseline_confusion_matrix.png"), caption="Model A (Baseline)", use_container_width=True)
+            ca.image(find_plot("baseline_confusion_matrix.png"), caption="Model A (Baseline)", width="stretch")
         if find_plot("model_b_confusion_matrix.png"):
-            cb.image(find_plot("model_b_confusion_matrix.png"), caption="Model B (GA+NN)", use_container_width=True)
+            cb.image(find_plot("model_b_confusion_matrix.png"), caption="Model B (GA+NN)", width="stretch")
         if find_plot("model_c_confusion_matrix.png"):
-            cc.image(find_plot("model_c_confusion_matrix.png"), caption="Model C (PSO+NN)", use_container_width=True)
+            cc.image(find_plot("model_c_confusion_matrix.png"), caption="Model C (PSO+NN)", width="stretch")
 
 
 # ===========================================================================
@@ -477,9 +485,9 @@ elif menu == "6. Fuzzy Inference":
         p_mf = find_plot("fis_membership_functions.png")
         p_sf = find_plot("fis_control_surface.png")
         if p_mf:
-            st.image(p_mf, caption="Fungsi Keanggotaan 3 Variabel Input dan 2 Variabel Output Mamdani FIS", use_container_width=True)
+            st.image(p_mf, caption="Fungsi Keanggotaan 3 Variabel Input dan 2 Variabel Output Mamdani FIS", width="stretch")
         if p_sf:
-            st.image(p_sf, caption="Control Surface: Pengaruh Max Probability & Margin pada Konsistensi Kinematik Tinggi vs Konflik", use_container_width=True)
+            st.image(p_sf, caption="Control Surface: Pengaruh Max Probability & Margin pada Konsistensi Kinematik Tinggi vs Konflik", width="stretch")
 
     with tab_sim:
         st.markdown("#### Uji Interaktif Defuzzifikasi Centroid Mamdani")
@@ -519,16 +527,16 @@ elif menu == "6. Fuzzy Inference":
 
         if sim_res["fired_rules"]:
             st.markdown("**Aturan Mamdani yang Terpicu (Firing Strength > 0):**")
-            st.dataframe(pd.DataFrame(sim_res["fired_rules"]), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(sim_res["fired_rules"]), width="stretch", hide_index=True)
 
     with tab_rules:
         if df_rules is not None:
-            st.dataframe(df_rules, use_container_width=True, hide_index=True, height=450)
+            st.dataframe(df_rules, width="stretch", hide_index=True, height=450)
 
     with tab_qa:
         if fuzzy_eval:
             st.markdown("#### Uji 5 Skenario Ekstrem & Edge-Case")
-            st.dataframe(pd.DataFrame(fuzzy_eval["quality_assurance"]["extreme_scenarios"]), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(fuzzy_eval["quality_assurance"]["extreme_scenarios"]), width="stretch", hide_index=True)
             st.success("Hasil QA: Monotonicity Violations = 0 | Grid Coverage = 100.00% | Seluruh skenario ekstrem menghasilkan keputusan logis.")
 
 
@@ -558,14 +566,14 @@ elif menu == "7. Prediction / Simulation":
 
                 col_btn1, col_btn2 = st.columns([1, 2])
                 with col_btn1:
-                    if st.button("Acak Sampel Uji", use_container_width=True):
+                    if st.button("Acak Sampel Uji", width="stretch"):
                         st.session_state.selected_sample_idx = int(np.random.randint(0, n_total))
                 with col_btn2:
                     idx_input = st.number_input(
                         f"Pilih Indeks Sampel (0 s.d. {n_total - 1}):",
                         min_value=0,
                         max_value=n_total - 1,
-                        value=st.session_state.selected_sample_idx,
+                        value=int(np.clip(st.session_state.selected_sample_idx, 0, n_total - 1)),
                         step=1,
                     )
                     st.session_state.selected_sample_idx = int(idx_input)
@@ -609,7 +617,7 @@ elif menu == "7. Prediction / Simulation":
                 with col_g2:
                     st.markdown("**Jejak Aturan Mamdani Aktif:**")
                     if fis_d["fired_rules"]:
-                        st.dataframe(pd.DataFrame(fis_d["fired_rules"]), use_container_width=True, hide_index=True)
+                        st.dataframe(pd.DataFrame(fis_d["fired_rules"]), width="stretch", hide_index=True)
 
         with tab_csv:
             st.markdown("Unggah file `.csv` berisi vektor fitur UCI HAR (**561 fitur penuh** atau **250 fitur terpilih GA**, tanpa kolom label).")
@@ -626,7 +634,9 @@ elif menu == "7. Prediction / Simulation":
             if uploaded is not None:
                 try:
                     df_up = pd.read_csv(uploaded)
-                    X_up = df_up.select_dtypes(include=[np.number]).values
+                    X_up = np.nan_to_num(df_up.select_dtypes(include=[np.number]).values, nan=0.0)
+                    if X_up.shape[0] == 0:
+                        raise ValueError("File CSV tidak memiliki baris data numerik.")
                     batch_out = pipeline_e.predict_batch(X_up)
                     df_res = pd.DataFrame({
                         "Sampel": np.arange(len(X_up)),
@@ -640,7 +650,7 @@ elif menu == "7. Prediction / Simulation":
                         "Operational_Decision": batch_out["operational_decision"],
                     })
                     st.success(f"Inferensi batch selesai untuk {len(df_res)} sampel!")
-                    st.dataframe(df_res, use_container_width=True, hide_index=True)
+                    st.dataframe(df_res, width="stretch", hide_index=True)
                     st.download_button(
                         "Download Hasil Inferensi Model E (.csv)",
                         data=df_res.to_csv(index=False).encode("utf-8"),
@@ -750,24 +760,24 @@ elif menu == "8. Model Comparison":
                 "Peran Eksperimen": "Lapisan keandalan & mitigasi risiko salah prediksi",
             },
         ])
-        st.dataframe(df_ablation, use_container_width=True, hide_index=True)
+        st.dataframe(df_ablation, width="stretch", hide_index=True)
 
     col1, col2 = st.columns(2)
     p_four = find_plot("four_models_comparison_bar.png")
     p_prog = find_plot("hybrid_system_progression.png")
     with col1:
         if p_four:
-            st.image(p_four, caption="Ablation Study: Akurasi dan Macro F1 Model A, B, C, dan D", use_container_width=True)
+            st.image(p_four, caption="Ablation Study: Akurasi dan Macro F1 Model A, B, C, dan D", width="stretch")
     with col2:
         if p_prog:
-            st.image(p_prog, caption="Evolusi Keandalan Sistem Hibrida (Model A s.d. Model E Auto-Execute)", use_container_width=True)
+            st.image(p_prog, caption="Evolusi Keandalan Sistem Hibrida (Model A s.d. Model E Auto-Execute)", width="stretch")
 
     if fuzzy_eval:
         st.markdown("### Kalibrasi Keputusan Mamdani FIS pada Isolated Test Set (2,947 Sampel)")
-        st.dataframe(pd.DataFrame(fuzzy_eval["decision_tier_breakdown"]), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(fuzzy_eval["decision_tier_breakdown"]), width="stretch", hide_index=True)
         p_sep = find_plot("fis_confidence_separation.png")
         if p_sep:
-            st.image(p_sep, caption="Validasi Pemisahan Skor Fuzzy Confidence: Prediksi Benar vs Prediksi Salah", use_container_width=True)
+            st.image(p_sep, caption="Validasi Pemisahan Skor Fuzzy Confidence: Prediksi Benar vs Prediksi Salah", width="stretch")
         st.info(
             "Kesimpulan Ilmiah: Fuzzy Logic tidak mengubah akurasi mentah jaringan saraf (Model D tetap 83.34%), "
             "tetapi secara akurat memisahkan sampel andal (59.04% populasi mencapai akurasi riil 96.67% pada tier AUTO-EXECUTE) "

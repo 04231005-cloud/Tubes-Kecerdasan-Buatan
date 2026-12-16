@@ -2,17 +2,7 @@
 =============================================================================
 TUGAS BESAR KECERDASAN BUATAN (TE2514031) - SEMESTER GASAL 2026/2027
 Kelompok 13: Human Activity Recognition from Smartphone Sensors
-Dashboard Streamlit Terintegrasi FINAL (Minggu 12 s.d. Minggu 16 UAS)
-
-Fitur Utama Single-File Dashboard:
-  1. Integrasi Progress Lengkap W12 -> W13 -> W14 -> W15 -> W16 dalam 1 file.
-  2. Dokumentasi & Kalkulator Perhitungan Filter Data Sebelumnya:
-     - Filter Sinyal Sensor 50 Hz (Butterworth 20 Hz & 0.3 Hz, Windowing 128, Normalisasi [-1, 1])
-     - Subject-Wise Split Filter (Zero Data Leakage: 16 Train / 5 Val / 9 Test)
-     - Evolutionary Feature Filter (GA 561 -> 250 Fitur, Multi-Objective Fitness)
-     - Signal Energy & Kinematic Consistency Filter untuk Mamdani FIS
-  3. Simulasi Interaktif Multi-Metode (Model A, B, C, D, Model E + Opsi FIS Layer)
-     dengan dukungan Sampel Uji Nyata, Upload CSV Batch, dan What-If Noise Simulator.
+Dashboard Streamlit Terintegrasi FINAL (Tampilan Presentasi UAS)
 =============================================================================
 """
 
@@ -30,7 +20,7 @@ import torch.nn as nn
 # 1. Konfigurasi Halaman & Path Multi-Direktori
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="HAR Hybrid AI FINAL | Kelompok 13 (W12–W16)",
+    page_title="HAR Hybrid AI | Kelompok 13",
     page_icon="🏃",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -62,11 +52,9 @@ ACTIVITY_NAMES = [
 DYNAMIC_CLASS_IDS = {0, 1, 2}
 STATIC_CLASS_IDS = {3, 4, 5}
 
-# Indeks fitur energi akselerasi pada 561 fitur UCI HAR (keduanya lolos seleksi GA W13)
 IDX_BODY_ACC_MAG_STD = 201   # tBodyAccMag-std()
 IDX_FREQ_ACC_MAG_MEAN = 502  # fBodyAccMag-mean()
 
-# Fallback 250 indeks fitur terpilih GA (Seed Terbaik 123) jika JSON tidak ditemukan
 DEFAULT_GA_INDICES = [
     0, 3, 5, 6, 7, 9, 10, 11, 17, 18, 22, 24, 27, 28, 29, 32, 34, 36, 40, 46,
     47, 53, 57, 59, 66, 67, 69, 72, 74, 76, 81, 82, 84, 85, 92, 96, 97, 98, 100, 102,
@@ -91,7 +79,7 @@ METHOD_SPECS = {
         "uses_pso": False,
         "uses_fis": False,
         "default_cfg": {"cnn_filters": 64, "kernel_size": 5, "lstm_units": 64, "dropout_rate": 0.3, "learning_rate": 0.001},
-        "desc": "561 fitur penuh tanpa seleksi GA + hyperparameter default.",
+        "desc": "561 fitur penuh + hyperparameter standar.",
     },
     "Model B: GA + CNN-LSTM": {
         "short": "Model B (GA+NN)",
@@ -100,7 +88,7 @@ METHOD_SPECS = {
         "uses_pso": False,
         "uses_fis": False,
         "default_cfg": {"cnn_filters": 64, "kernel_size": 5, "lstm_units": 64, "dropout_rate": 0.3, "learning_rate": 0.001},
-        "desc": "250 fitur terseleksi GA (-55.44%) + hyperparameter default.",
+        "desc": "250 fitur terpilih GA (-55.44%) + hyperparameter standar.",
     },
     "Model C: PSO + CNN-LSTM": {
         "short": "Model C (PSO+NN)",
@@ -109,7 +97,7 @@ METHOD_SPECS = {
         "uses_pso": True,
         "uses_fis": False,
         "default_cfg": {"cnn_filters": 96, "kernel_size": 5, "lstm_units": 76, "dropout_rate": 0.45, "learning_rate": 0.00122},
-        "desc": "561 fitur penuh + 5 hyperparameter optimal hasil PSO.",
+        "desc": "561 fitur penuh + hyperparameter optimal hasil PSO.",
     },
     "Model D: GA + PSO + CNN-LSTM": {
         "short": "Model D (GA+PSO+NN)",
@@ -118,7 +106,7 @@ METHOD_SPECS = {
         "uses_pso": True,
         "uses_fis": False,
         "default_cfg": {"cnn_filters": 96, "kernel_size": 5, "lstm_units": 76, "dropout_rate": 0.45, "learning_rate": 0.00122},
-        "desc": "250 fitur terseleksi GA + hyperparameter optimal hasil PSO.",
+        "desc": "250 fitur terpilih GA + hyperparameter optimal hasil PSO.",
     },
     "Model E: Hybrid Lengkap (GA+PSO+CNN-LSTM+Mamdani FIS)": {
         "short": "Model E (Full Hybrid+FIS)",
@@ -127,13 +115,12 @@ METHOD_SPECS = {
         "uses_pso": True,
         "uses_fis": True,
         "default_cfg": {"cnn_filters": 96, "kernel_size": 5, "lstm_units": 76, "dropout_rate": 0.45, "learning_rate": 0.00122},
-        "desc": "Model D + Lapisan Keputusan Mamdani FIS (27 aturan + konsistensi kinematik).",
+        "desc": "Model D + Lapisan Keputusan Mamdani FIS (27 aturan).",
     },
 }
 
 
 def resolve_file(filename, search_dirs):
-    """Mencari berkas di beberapa kandidat direktori proyek secara berurutan."""
     for d in search_dirs:
         p = os.path.join(d, filename)
         if os.path.exists(p):
@@ -142,59 +129,66 @@ def resolve_file(filename, search_dirs):
 
 
 # ---------------------------------------------------------------------------
-# 2. CSS Styling
+# 2. CSS Styling (Bersih & Ramah Proyektor Presentasi)
 # ---------------------------------------------------------------------------
 st.markdown(
     """
 <style>
     .main-header {
-        font-size: 27px;
+        font-size: 26px;
         font-weight: 700;
-        color: #003366;
+        color: #0F2942;
         margin-bottom: 2px;
     }
     .sub-header {
-        font-size: 15px;
+        font-size: 14px;
         color: #4A5568;
-        margin-bottom: 16px;
+        margin-bottom: 14px;
     }
     .hero-banner {
-        background: linear-gradient(90deg, #002B5B 0%, #1F4E79 60%, #2B6CB0 100%);
+        background: linear-gradient(90deg, #0F2942 0%, #1E4E79 100%);
         color: #FFFFFF;
-        padding: 18px 22px;
+        padding: 16px 20px;
         border-radius: 10px;
         margin-bottom: 16px;
+        font-size: 15px;
+        line-height: 1.5;
     }
     .formula-card {
         background-color: #F8FAFC;
-        border-left: 5px solid #1F4E79;
+        border-left: 4px solid #1E4E79;
         padding: 12px 16px;
         border-radius: 6px;
         margin-bottom: 10px;
+        font-size: 14px;
     }
     .decision-box-exec {
         background-color: #E8F8F0;
         border-left: 6px solid #1E8449;
         padding: 12px 16px;
         border-radius: 6px;
+        margin: 8px 0;
     }
     .decision-box-mon {
         background-color: #EBF5FB;
         border-left: 6px solid #2980B9;
         padding: 12px 16px;
         border-radius: 6px;
+        margin: 8px 0;
     }
     .decision-box-ver {
         background-color: #FEF5E7;
         border-left: 6px solid #E67E22;
         padding: 12px 16px;
         border-radius: 6px;
+        margin: 8px 0;
     }
     .decision-box-hold {
         background-color: #FDEDEC;
         border-left: 6px solid #C0392B;
         padding: 12px 16px;
         border-radius: 6px;
+        margin: 8px 0;
     }
 </style>
 """,
@@ -203,11 +197,9 @@ st.markdown(
 
 
 # ---------------------------------------------------------------------------
-# 3. Arsitektur Neural Network & Mamdani Fuzzy Inference System (Self-Contained)
+# 3. Arsitektur Neural Network & Mamdani FIS (Tidak Diubah Sama Sekali)
 # ---------------------------------------------------------------------------
 class ConfigurableCNNLSTM(nn.Module):
-    """Arsitektur 1D-CNN + LSTM terpadu untuk Model A, B, C, dan D."""
-
     def __init__(self, num_features, num_classes=6, cnn_filters=64, kernel_size=5, lstm_units=64, dropout_rate=0.3):
         super().__init__()
         pad = kernel_size // 2
@@ -281,8 +273,6 @@ def eval_mf_curve(u: np.ndarray, mf_def: tuple) -> np.ndarray:
 
 
 class MamdaniHARFuzzySystem:
-    """Mamdani FIS lengkap (3 input, 2 output, 27 aturan, Centroid 1.001 titik)."""
-
     def __init__(self, resolution: int = 1001):
         self.u = np.linspace(0.0, 100.0, resolution)
         self.input_mfs = {
@@ -384,7 +374,6 @@ class MamdaniHARFuzzySystem:
 
     @staticmethod
     def compute_signal_energy_from_features(x_vec: np.ndarray, selected_indices=None) -> tuple:
-        """Menghitung Signal Energy (0-100%) dan mengembalikan komponen (energy, v1, v2)."""
         x_arr = np.asarray(x_vec, dtype=float).ravel()
         if x_arr.shape[0] == 561:
             v1 = float(x_arr[IDX_BODY_ACC_MAG_STD])
@@ -479,7 +468,7 @@ class MamdaniHARFuzzySystem:
 
 
 # ---------------------------------------------------------------------------
-# 4. Cached Loaders (Data, Checkpoint Model A/B/C/D, Metrik JSON, Plots)
+# 4. Cached Loaders & Inference Helpers
 # ---------------------------------------------------------------------------
 @st.cache_data
 def load_json_safe(path):
@@ -533,7 +522,6 @@ def load_dataset_bundle():
 
 @st.cache_data
 def load_raw_inertial_window(sample_subset="train", row_idx=0):
-    """Membaca 1 jendela sinyal mentah 128 timesteps (total_acc, body_acc, body_gyro) jika tersedia."""
     folder = os.path.join(RAW_DATASET_DIR, sample_subset, "Inertial Signals")
     if not os.path.exists(folder):
         return None
@@ -557,7 +545,6 @@ def get_fis_engine():
 
 @st.cache_resource
 def load_all_models():
-    """Memuat seluruh model neural network (Model A, B, C, D) ke CPU untuk simulasi multi-metode."""
     ckpt_candidates = {
         "Model A: Baseline CNN-LSTM": resolve_file("baseline_cnn_lstm.pt", [W12_DIR, BASE_DIR]),
         "Model B: GA + CNN-LSTM": resolve_file("model_b_ga_cnn_lstm.pt", [W13_DIR, BASE_DIR]),
@@ -619,7 +606,6 @@ def render_decision_banner(decision_label, description, title_prefix="Keputusan 
 
 
 def run_method_inference_single(method_name, x_vec, models_dict, selected_indices, fis_engine, force_fis=False):
-    """Menjalankan inferensi satu sampel untuk metode pilihan (A, B, C, D, atau E)."""
     spec = METHOD_SPECS[method_name]
     base_key = "Model D: GA + PSO + CNN-LSTM" if method_name.startswith("Model E") else method_name
 
@@ -681,7 +667,6 @@ def run_method_inference_single(method_name, x_vec, models_dict, selected_indice
 
 
 def run_method_inference_batch(method_name, X_mat, models_dict, selected_indices, fis_engine, force_fis=False):
-    """Menjalankan inferensi batch CSV untuk satu metode pilihan."""
     spec = METHOD_SPECS[method_name]
     base_key = "Model D: GA + PSO + CNN-LSTM" if method_name.startswith("Model E") else method_name
     if base_key not in models_dict:
@@ -753,7 +738,7 @@ def run_method_inference_batch(method_name, X_mat, models_dict, selected_indices
 
 
 # ---------------------------------------------------------------------------
-# 5. Memuat Semua Artefak & Model
+# 5. Memuat Artefak & Model
 # ---------------------------------------------------------------------------
 comp_w14 = load_json_safe(resolve_file("model_comparison_w14.json", [W14_DIR, W15_ART_DIR, BASE_DIR]))
 comp_w13 = load_json_safe(resolve_file("model_comparison_w13.json", [W13_DIR, BASE_DIR]))
@@ -777,358 +762,171 @@ selected_indices = (
 
 
 # ---------------------------------------------------------------------------
-# 6. Sidebar Navigasi Terpadu (W12 s.d. W16)
+# 6. Sidebar Navigasi Ringkas
 # ---------------------------------------------------------------------------
 st.sidebar.markdown(
     """
-<div style="background:#002B5B;color:#fff;padding:14px;border-radius:8px;text-align:center;margin-bottom:12px;">
-    <div style="font-size:16px;font-weight:700;">ITK • TE2514031 (FINAL)</div>
-    <div style="font-size:12px;opacity:0.9;">Hybrid AI W12–W16 • Kelompok 13</div>
+<div style="background:#0F2942;color:#fff;padding:12px;border-radius:8px;text-align:center;margin-bottom:12px;">
+    <div style="font-size:15px;font-weight:700;">KELOMPOK 13 • ITK</div>
+    <div style="font-size:12px;opacity:0.9;">Hybrid AI HAR (TE2514031)</div>
 </div>
 """,
     unsafe_allow_html=True,
 )
 
 menu = st.sidebar.radio(
-    "Navigasi Modul Sistem (W12–W16):",
+    "Navigasi Presentasi:",
     [
-        "1. Overview & Roadmap (W12–W16)",
-        "2. Dataset & Perhitungan Filter Data",
-        "3. GA Feature Selection (W13)",
-        "4. PSO Hyperparameter Tuning (W14)",
-        "5. Neural Network Models A–D",
-        "6. Fuzzy Inference System (W15)",
-        "7. Simulasi Multi-Metode (A–E)",
-        "8. Model Comparison & Final UAS",
+        "1. Overview Sistem",
+        "2. Dataset & Preprocessing",
+        "3. GA Feature Selection",
+        "4. PSO Hyperparameter Tuning",
+        "5. Neural Network (CNN-LSTM)",
+        "6. Fuzzy Inference System",
+        "7. Live Simulation (Demo)",
+        "8. Model Comparison & Kesimpulan",
     ],
 )
 
 st.sidebar.markdown("---")
-avail_list = [METHOD_SPECS[k]["short"] for k in models_dict.keys()]
-st.sidebar.success(f"Model Aktif ({len(avail_list)}/4 CNN-LSTM + Mamdani FIS): {', '.join(avail_list)}")
-st.sidebar.caption("Dataset: UCI HAR ID 240 • Zero Data Leakage")
+st.sidebar.caption(f"Model Siap: {len(models_dict)}/4 CNN-LSTM + Mamdani FIS")
+st.sidebar.caption("Dataset: UCI HAR ID 240 (10,299 sampel)")
 
 
 # ===========================================================================
-# MODUL 1: OVERVIEW & ROADMAP (W12-W16)
+# HALAMAN 1: OVERVIEW SISTEM
 # ===========================================================================
-if menu == "1. Overview & Roadmap (W12–W16)":
+if menu == "1. Overview Sistem":
     st.markdown('<div class="main-header">Human Activity Recognition from Smartphone Sensors</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Dashboard Terintegrasi FINAL (Minggu 12–16): Data Filtering + GA + PSO + CNN-LSTM + Mamdani FIS</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="sub-header">Sistem AI Hibrida: GA + PSO + 1D-CNN-LSTM + Mamdani Fuzzy Inference System</div>', unsafe_allow_html=True)
 
     st.markdown(
         """
 <div class="hero-banner">
-<b>Ringkasan Sistem Akhir (Kelompok 13):</b> Menggabungkan pemrosesan sinyal sensor smartphone bebas <i>data leakage</i> (W12), reduksi 561 → 250 fitur via <b>Genetic Algorithm</b> (W13), optimasi 5 hyperparameter arsitektur 1D-CNN-LSTM via <b>Particle Swarm Optimization</b> (W14), lapisan pendukung keputusan <b>Mamdani Fuzzy Inference System</b> dengan 27 aturan (W15), serta <b>Simulator Multi-Metode</b> interaktif untuk demonstrasi UAS (W16).
+<b>Tujuan Proyek:</b> Mengklasifikasikan 6 aktivitas manusia dari sensor akselerometer & giroskop smartphone secara akurat, ringan, dan terukur tingkat kepercayaannya menggunakan kombinasi seleksi fitur evolusioner (<b>GA</b>), optimasi arsitektur (<b>PSO</b>), pembelajaran mendalam (<b>CNN-LSTM</b>), serta pendukung keputusan (<b>Mamdani FIS</b>).
 </div>
 """,
         unsafe_allow_html=True,
     )
 
-    col1, col2 = st.columns([1.65, 1.35])
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Total Dataset UCI HAR", "10,299 Sampel", "30 Subjek (0 Leakage)")
+    k2.metric("Reduksi Fitur (GA)", "250 / 561 Fitur", "-55.44% Dimensi")
+    k3.metric("Akurasi Model D (GA+PSO)", f"{comp_w14['model_d']['accuracy']*100:.2f}%" if comp_w14 else "83.34%", "Baseline: 87.95%")
+    k4.metric("Reliabilitas Tier Auto-Execute", "96.67%", "59.04% Populasi Uji")
+
+    col1, col2 = st.columns([1.5, 1.2])
     with col1:
-        st.markdown("### Alur Pipeline Terintegrasi (W12 → W16)")
+        st.markdown("### Arsitektur Pipeline End-to-End")
         st.code(
-            "Raw 50 Hz Smartphone Signals (Acc + Gyro, 30 Subjek)\n"
-            "  ├─▶ [W12 Filter 1] Noise Filter (Median + Butterworth 20 Hz & 0.3 Hz) + Window 128\n"
-            "  ├─▶ [W12 Filter 2] Subject-Wise Split (16 Train: 5,459 | 5 Val: 1,893 | 9 Test: 2,947)\n"
-            "  ├─▶ [W13 Filter 3] Genetic Algorithm -> 250 Fitur Kunci (-55.44% Dimensi)\n"
-            "  ├─▶ [W14 Tuning]   PSO (6 Partikel x 5 Iter) -> filters=96, k=5, lstm=76, drop=0.45\n"
-            "  ├─▶ [W12-W14 NN]   Model A (Baseline), B (GA), C (PSO), D (GA+PSO) -> 6 Softmax Probs\n"
-            "  └─▶ [W15-W16 FIS]  Mamdani FIS (27 Rules + Kinematik) -> Model E & Multi-Method Sim",
+            "1. Dataset UCI HAR (561 Fitur, 30 Subjek)\n"
+            "      └─▶ Subject-Wise Split (16 Train | 5 Val | 9 Test)\n"
+            "2. Genetic Algorithm (GA)\n"
+            "      └─▶ Seleksi 561 -> 250 Fitur Kunci (-55.44%)\n"
+            "3. Particle Swarm Optimization (PSO)\n"
+            "      └─▶ Tuning CNN-LSTM (filters=96, kernel=5, lstm=76, drop=0.45)\n"
+            "4. 1D-CNN-LSTM Prediction Engine\n"
+            "      └─▶ Output 6 Probabilitas Kelas Aktivitas\n"
+            "5. Mamdani Fuzzy Inference System (27 Rules)\n"
+            "      └─▶ Activity & State Confidence -> Keputusan Operasional",
             language="text",
         )
 
-        st.markdown("### Rekapitulasi Progress Mingguan (W12 s.d. W16)")
-        df_roadmap = pd.DataFrame([
-            {"Minggu": "W12", "Milestone": "EDA, Signal/Leakage Filter & Baseline", "Metode Utama": "Subject-Wise Split + Model A (CNN-LSTM)", "Capaian Kunci": "0 leakage, 561 fitur, Test Acc 87.95%"},
-            {"Minggu": "W13", "Milestone": "Seleksi Fitur Evolusioner", "Metode Utama": "Multi-Seed GA (Ridge Surrogate) + Model B", "Capaian Kunci": "561 -> 250 fitur (-55.44%), Fitness 0.9125"},
-            {"Minggu": "W14", "Milestone": "Tuning Hyperparameter & Ablation", "Metode Utama": "PSO 5D + Model C & Model D", "Capaian Kunci": "gbest Val F1 86.15%, Model D 83.34% (250 fitur)"},
-            {"Minggu": "W15", "Milestone": "Decision Support & Deployment", "Metode Utama": "Mamdani FIS (27 Rules) + Model E", "Capaian Kunci": "100% Grid Coverage, 96.67% Akurasi AUTO-EXECUTE"},
-            {"Minggu": "W16", "Milestone": "Finalisasi UAS & Multi-Method Sim", "Metode Utama": "Single-File App & Master Notebook", "Capaian Kunci": "Simulasi bebas pilih metode A–E & kalkulator filter"},
-        ])
-        st.dataframe(df_roadmap, width="stretch", hide_index=True)
-
     with col2:
-        st.markdown("### Metrik Kunci Sistem Akhir")
-        k1, k2 = st.columns(2)
-        k1.metric("Reduksi Fitur GA", "250 / 561", "-55.44%")
-        k2.metric("Akurasi Model A", f"{comp_w14['model_a']['accuracy']*100:.2f}%" if comp_w14 else "87.95%")
-        k3, k4 = st.columns(2)
-        k3.metric("Akurasi Model D", f"{comp_w14['model_d']['accuracy']*100:.2f}%" if comp_w14 else "83.34%")
-        k4.metric("Reliabilitas Model E", "96.67%", "Tier AUTO-EXECUTE")
-
-        st.markdown("### Identitas Kelompok 13")
-        st.markdown(
-            """
-* **Muhammad Haekal** — *Data Engineer & Pipeline Lead*
-* **Ali Rizqi Nurpebrianto** — *GA Optimization Specialist*
-* **Teodoro Junior Canoy** — *Deep Learning & PSO Lead*
-* **Zuda Ersa Hidayat** — *Fuzzy Logic & Deployment Lead*
-
-**Informasi Akademik:**
-* Mata Kuliah: Kecerdasan Buatan (`TE2514031`)
-* Dosen Pengampu: Ir. Muhammad Ridho Dewanto, S.T., M.T.
-* Institusi: Institut Teknologi Kalimantan (ITK)
-* Dataset: UCI ML Repository ID 240
-"""
+        st.markdown("### Tim Pengembang — Kelompok 13")
+        st.dataframe(
+            pd.DataFrame([
+                {"Anggota": "Muhammad Haekal", "Peran Utama": "Data Engineering & Preprocessing"},
+                {"Anggota": "Ali Rizqi Nurpebrianto", "Peran Utama": "Genetic Algorithm (Feature Selection)"},
+                {"Anggota": "Teodoro Junior Canoy", "Peran Utama": "PSO Tuning & CNN-LSTM Modeling"},
+                {"Anggota": "Zuda Ersa Hidayat", "Peran Utama": "Mamdani FIS & Streamlit Deployment"},
+            ]),
+            use_container_width=True,
+            hide_index=True,
         )
+        st.info("**Mata Kuliah:** Kecerdasan Buatan (TE2514031) — Institut Teknologi Kalimantan\n\n**Dosen Pengampu:** Ir. Muhammad Ridho Dewanto, S.T., M.T.")
 
 
 # ===========================================================================
-# MODUL 2: DATASET EXPLORER & PERHITUNGAN FILTER DATA SEBELUMNYA
+# HALAMAN 2: DATASET & PREPROCESSING
 # ===========================================================================
-elif menu == "2. Dataset & Perhitungan Filter Data":
-    st.markdown('<div class="main-header">Dataset Explorer & Perhitungan Filtering Data (W12–W13)</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Seluruh Perhitungan Matematis yang Digunakan untuk Memfilter Sinyal, Partisi Subjek, dan Fitur Sebelum Pemodelan</div>',
-        unsafe_allow_html=True,
-    )
-
-    tab_leak, tab_sig, tab_ga_calc = st.tabs([
-        "A. Filter Integritas & Subject-Wise Split",
-        "B. Perhitungan Filter Sinyal Sensor (50 Hz)",
-        "C. Perhitungan Filter Fitur GA (561 → 250) & Eksplorasi Data",
-    ])
-
-    with tab_leak:
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Training Set (16 Subjek)", "5,459 Sampel")
-        c2.metric("Validation Set (5 Subjek)", "1,893 Sampel")
-        c3.metric("Isolated Test Set (9 Subjek)", "2,947 Sampel")
-        c4.metric("Missing Values / Overlap", "0 / 0")
-
-        st.markdown(
-            """
-<div class="formula-card">
-<b>Perhitungan Partisi & Pencegahan Data Leakage (W12 <code>eda_and_preprocessing.py</code>):</b><br>
-1. <b>Verifikasi Zero-Overlap Subjek:</b> $S_{\\text{train\\_full}} \\cap S_{\\text{test}} = \\emptyset$ (21 subjek latih vs 9 subjek uji).<br>
-2. <b>Masking Subject-Wise Validation:</b> $S_{\\text{val}} = \\{21, 27, 28, 29, 30\\}$, sehingga:<br>
-   • $\\text{mask}_{\\text{val}} = \\mathbb{I}(s_i \\in S_{\\text{val}}) \\implies N_{\\text{val}} = 1{,}893$ sampel (5 subjek).<br>
-   • $\\text{mask}_{\\text{train}} = \\neg \\text{mask}_{\\text{val}} \\implies N_{\\text{train}} = 7{,}352 - 1{,}893 = 5{,}459$ sampel (16 subjek).<br>
-   • $N_{\\text{test}} = 2{,}947$ sampel (9 subjek terisolasi; rasio total $53.0\\% : 18.4\\% : 28.6\\%$).<br>
-3. <b>Label Shifting Filter:</b> $y_{\\text{idx}} = y_{\\text{raw}} - 1 \\in \\{0, 1, 2, 3, 4, 5\\}$ agar kompatibel dengan <code>CrossEntropyLoss</code> PyTorch.
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-        col_a, col_b = st.columns(2)
-        with col_a:
-            p_dist = find_plot("eda_class_distribution.png")
-            if p_dist:
-                st.image(p_dist, caption="Distribusi 6 Kelas Aktivitas pada Train, Val, dan Test", width="stretch")
-        with col_b:
-            p_sig = find_plot("eda_sensor_signals.png")
-            if p_sig:
-                st.image(p_sig, caption="Profil Sinyal Akselerasi: Walking (Dinamis) vs Sitting (Statis)", width="stretch")
-
-        df_cls = pd.DataFrame([
-            {"ID": 1, "Aktivitas": "WALKING", "Kategori": "Dinamis", "Train (16 Subjek)": 925, "Val (5 Subjek)": 301, "Test (9 Subjek)": 496, "Total": 1722},
-            {"ID": 2, "Aktivitas": "WALKING_UPSTAIRS", "Kategori": "Dinamis", "Train (16 Subjek)": 798, "Val (5 Subjek)": 275, "Test (9 Subjek)": 471, "Total": 1544},
-            {"ID": 3, "Aktivitas": "WALKING_DOWNSTAIRS", "Kategori": "Dinamis", "Train (16 Subjek)": 727, "Val (5 Subjek)": 259, "Test (9 Subjek)": 420, "Total": 1406},
-            {"ID": 4, "Aktivitas": "SITTING", "Kategori": "Statis", "Train (16 Subjek)": 958, "Val (5 Subjek)": 328, "Test (9 Subjek)": 491, "Total": 1777},
-            {"ID": 5, "Aktivitas": "STANDING", "Kategori": "Statis", "Train (16 Subjek)": 1009, "Val (5 Subjek)": 365, "Test (9 Subjek)": 532, "Total": 1906},
-            {"ID": 6, "Aktivitas": "LAYING", "Kategori": "Statis", "Train (16 Subjek)": 1042, "Val (5 Subjek)": 365, "Test (9 Subjek)": 537, "Total": 1944},
-        ])
-        st.dataframe(df_cls, width="stretch", hide_index=True)
-
-    with tab_sig:
-        st.markdown("### Rumus Pemfilteran Sinyal Inersial Mentah (UCI HAR Pre-Engineering)")
-        c_f1, c_f2 = st.columns(2)
-        with c_f1:
-            st.markdown("**1. Median Filter & Butterworth Low-Pass ($f_c = 20\\text{ Hz}$)**")
-            st.latex(r"|H(j\omega)|^2 = \frac{1}{1 + \left(\frac{\omega}{\omega_c}\right)^{2n}}, \quad n=3,\ f_c = 20\text{ Hz},\ f_s = 50\text{ Hz}")
-            st.markdown("Menghilangkan *high-frequency sensor noise* di atas 20 Hz karena gerak manusia umumnya berada di bawah 15 Hz.")
-
-            st.markdown("**2. Pemisahan Gravitasi & Gerak Tubuh ($f_c = 0.3\\text{ Hz}$)**")
-            st.latex(r"a_{\text{body}}(t) = a_{\text{total}}(t) - a_{\text{gravity}}(t)")
-            st.markdown("Komponen gravitasi berfrekuensi rendah diekstrak dengan Butterworth low-pass $f_c = 0.3\\text{ Hz}$.")
-
-        with c_f2:
-            st.markdown("**3. Sliding Window 50% Overlap & Derivasi Jerk + Magnitude**")
-            st.latex(r"N = f_s \cdot T = 50 \times 2.56 = 128\text{ sampel/window}, \quad \Delta_{\text{step}} = 64\text{ sampel}")
-            st.latex(r"\text{Jerk}(t) = \frac{a(t) - a(t - \Delta t)}{\Delta t}, \quad \|\mathbf{v}\|_2 = \sqrt{v_x^2 + v_y^2 + v_z^2}")
-
-            st.markdown("**4. Transformasi FFT & Normalisasi Bounded $[-1, 1]$**")
-            st.latex(r"X[k] = \sum_{n=0}^{127} x[n] e^{-j \frac{2\pi k n}{128}}, \quad x_{\text{norm}} = 2 \cdot \frac{x - x_{\min}}{x_{\max} - x_{\min}} - 1")
-
-        st.markdown("---")
-        st.markdown("### Kalkulator & Visualisasi Simulasi Filter Sinyal (128 Timestep)")
-        fc1, fc2, fc3 = st.columns(3)
-        win_row = fc1.number_input("Indeks Jendela Data Train (0 s.d. 1000):", min_value=0, max_value=1000, value=0, step=1)
-        ma_k = fc2.slider("Lebar Filter Low-Pass Moving Average (k titik):", min_value=1, max_value=25, value=5, step=2)
-        noise_amp = fc3.slider("Tambahkan Noise Uji (g):", min_value=0.0, max_value=0.5, value=0.08, step=0.02)
-
-        raw_ch = load_raw_inertial_window("train", int(win_row))
-        t_axis = np.arange(128) / 50.0
-        if raw_ch is not None:
-            sig_total_x = raw_ch["total_acc_x"]
-            sig_body_x_ref = raw_ch["body_acc_x"]
-            sig_source = f"Sinyal Nyata UCI HAR Train Row #{win_row}"
-        else:
-            sig_body_x_ref = 0.35 * np.sin(2 * np.pi * 1.8 * t_axis) + 0.12 * np.sin(2 * np.pi * 4.2 * t_axis)
-            sig_total_x = 0.98 + sig_body_x_ref
-            sig_source = "Sinyal Sintetis 50 Hz (Fallback karena folder raw Inertial Signals tidak ditemukan)"
-
-        rng_sig = np.random.default_rng(42)
-        noisy_sig = sig_total_x + rng_sig.normal(0.0, noise_amp, size=len(sig_total_x))
-        kernel = np.ones(ma_k) / ma_k
-        filtered_lowpass = np.convolve(noisy_sig, kernel, mode="same")
-        # Estimasi komponen gravitasi sangat lambat (window besar ~0.3 Hz proxy)
-        grav_k = 31
-        grav_est = np.convolve(np.pad(filtered_lowpass, grav_k // 2, mode="edge"), np.ones(grav_k) / grav_k, mode="valid")[:128]
-        body_est = filtered_lowpass - grav_est
-
-        var_noisy = float(np.var(noisy_sig - sig_total_x)) if noise_amp > 0 else float(np.var(noisy_sig))
-        var_after = float(np.var(filtered_lowpass - sig_total_x))
-        noise_red_pct = (1.0 - var_after / (var_noisy + 1e-9)) * 100.0 if noise_amp > 0 else 0.0
-        norm_body = 2.0 * (body_est - body_est.min()) / (body_est.max() - body_est.min() + 1e-9) - 1.0
-
-        st.caption(f"Sumber Sinyal: **{sig_source}**")
-        sm1, sm2, sm3, sm4 = st.columns(4)
-        sm1.metric("Mean Total Acc (X)", f"{np.mean(sig_total_x):.4f} g")
-        sm2.metric("Estimasi Komponen Gravitasi", f"{np.mean(grav_est):.4f} g")
-        sm3.metric("Reduksi Varians Noise", f"{noise_red_pct:.1f}%")
-        sm4.metric("Rentang Normalisasi Body", f"[{norm_body.min():.2f}, {norm_body.max():.2f}]")
-
-        fig_s, (ax_s1, ax_s2) = plt.subplots(1, 2, figsize=(12, 3.6))
-        ax_s1.plot(t_axis, noisy_sig, color="#CBD5E1", linewidth=1.2, label="Total Acc + Noise")
-        ax_s1.plot(t_axis, filtered_lowpass, color="#1F4E79", linewidth=2.0, label=f"Low-Pass Filtered (k={ma_k})")
-        ax_s1.plot(t_axis, grav_est, color="#E67E22", linestyle="--", linewidth=1.8, label="Gravity Est. (~0.3 Hz)")
-        ax_s1.set_title("Tahap 1: Denoising & Pemisahan Gravitasi", fontweight="bold")
-        ax_s1.set_xlabel("Waktu (detik, 50 Hz)")
-        ax_s1.set_ylabel("Akselerasi (g)")
-        ax_s1.grid(True, linestyle="--", alpha=0.4)
-        ax_s1.legend(fontsize=8)
-
-        ax_s2.plot(t_axis, sig_body_x_ref, color="#1E8449", linewidth=1.8, label="Body Acc Referensi (UCI)")
-        ax_s2.plot(t_axis, body_est, color="#C0392B", linestyle=":", linewidth=2.0, label="Hasil Filter: Total - Gravity")
-        ax_s2.set_title("Tahap 2: Sinyal Body Acceleration Hasil Filter", fontweight="bold")
-        ax_s2.set_xlabel("Waktu (detik)")
-        ax_s2.set_ylabel("Body Acc (g)")
-        ax_s2.grid(True, linestyle="--", alpha=0.4)
-        ax_s2.legend(fontsize=8)
-        plt.tight_layout()
-        st.pyplot(fig_s)
-        plt.close(fig_s)
-
-    with tab_ga_calc:
-        st.markdown("### Perhitungan Filter Dimensi Fitur dengan Genetic Algorithm (561 → 250)")
-        st.latex(r"\text{Fitness}(c) = \alpha \cdot \text{Akurasi}_{\text{val}}(c) + (1 - \alpha) \cdot \left(1 - \frac{\sum_{j=1}^{561} c_j}{561}\right)")
-
-        st.markdown(
-            """
-<div class="formula-card">
-<b>Pembuktian Perhitungan Numerik pada Kromosom Terbaik (Seed 123, Minggu 13):</b><br>
-• Parameter GA: $\\alpha = 0.85$, Populasi $= 20$, Generasi $= 8$, Surrogate Evaluator $= \\text{RidgeClassifier}(\\alpha=1.0)$.<br>
-• Jumlah Fitur Lolos Filter ($k = \\sum c_j$) $= 250$ fitur (311 fitur redundan dibuang).<br>
-• Parsimony / Rasio Reduksi $= 1 - \\frac{250}{561} = 0.554367$ (**55.44%** reduksi dimensi).<br>
-• Akurasi Validasi Surrogate $= 0.975700$ (**97.57%** pada 1,893 sampel validasi).<br>
-• Skor Fitness Akhir $= 0.85 \\times 0.975700 + 0.15 \\times 0.554367 = 0.829345 + 0.083155 = \\mathbf{0.912500}$.
-</div>
-""",
-            unsafe_allow_html=True,
-        )
-
-        st.markdown("#### Kalkulator Sensitivitas Bobot Filter $\\alpha$ vs Jumlah Fitur")
-        kc1, kc2, kc3 = st.columns(3)
-        calc_alpha = kc1.slider("Bobot Akurasi (α):", 0.50, 0.99, 0.85, 0.01)
-        calc_k = kc2.slider("Jumlah Fitur Terpilih (k):", 50, 561, len(selected_indices), 1)
-        calc_acc = kc3.slider("Akurasi Validasi (%):", 60.0, 99.5, 97.57, 0.1)
-
-        parsimony = 1.0 - calc_k / 561.0
-        fitness_calc = calc_alpha * (calc_acc / 100.0) + (1.0 - calc_alpha) * parsimony
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Rasio Reduksi Fitur", f"{parsimony * 100:.2f}%", f"-{561 - calc_k} fitur")
-        m2.metric("Kontribusi Akurasi (α·Acc)", f"{calc_alpha * (calc_acc / 100.0):.4f}")
-        m3.metric("Skor Fitness GA Total", f"{fitness_calc:.4f}")
-
-        if data_bundle is not None:
-            st.markdown("---")
-            st.markdown("#### Eksplorasi & Filter Data Empiris Sebelum vs Sesudah GA")
-            f_col1, f_col2, f_col3 = st.columns(3)
-            avail_splits = ["Test Set (Isolated)"]
-            if data_bundle.get("has_full_splits"):
-                avail_splits = ["Train Set (16 Subjek)", "Validation Set (5 Subjek)", "Test Set (Isolated)"]
-            split_choice = f_col1.selectbox("Filter Partisi Data:", avail_splits)
-            act_choice = f_col2.selectbox("Filter Kelas Aktivitas:", ["Semua Kelas"] + ACTIVITY_NAMES)
-            feat_scope = f_col3.selectbox("Filter Ruang Fitur:", ["Semua 561 Fitur", "Hanya 250 Fitur Lolos GA", "Hanya 311 Fitur Dieliminasi GA"])
-
-            if split_choice.startswith("Train"):
-                X_sub, y_sub = data_bundle["X_train"], data_bundle["y_train"]
-            elif split_choice.startswith("Val"):
-                X_sub, y_sub = data_bundle["X_val"], data_bundle["y_val"]
-            else:
-                X_sub, y_sub = data_bundle["X_test"], data_bundle["y_test"]
-
-            if act_choice != "Semua Kelas":
-                cls_id = ACTIVITY_NAMES.index(act_choice)
-                mask_y = y_sub == cls_id
-                X_sub = X_sub[mask_y]
-
-            dropped_indices = [i for i in range(561) if i not in set(selected_indices)]
-            if feat_scope.startswith("Hanya 250"):
-                cols_idx = selected_indices
-            elif feat_scope.startswith("Hanya 311"):
-                cols_idx = dropped_indices
-            else:
-                cols_idx = list(range(561))
-
-            X_filtered = X_sub[:, cols_idx]
-            mean_val = float(np.mean(X_filtered))
-            std_val = float(np.std(X_filtered))
-            mean_abs_energy = float(np.mean(X_filtered ** 2))
-            mean_feat_var = float(np.mean(np.var(X_filtered, axis=0)))
-
-            st1, st2, st3, st4 = st.columns(4)
-            st1.metric("Jumlah Sampel Terfilter", f"{X_filtered.shape[0]:,}")
-            st2.metric("Jumlah Dimensi Fitur", f"{X_filtered.shape[1]}")
-            st3.metric("Mean ± Std Nilai Fitur", f"{mean_val:.4f} ± {std_val:.4f}")
-            st4.metric("Rata-rata Varians & Energi", f"{mean_feat_var:.4f} | E={mean_abs_energy:.4f}")
-
-            if df_ga_feats is not None:
-                st.caption("Perbandingan Varians Rata-rata pada Data Terfilter: Fitur Terpilih GA vs Dieliminasi")
-                var_kept = float(np.mean(np.var(X_sub[:, selected_indices], axis=0)))
-                var_drop = float(np.mean(np.var(X_sub[:, dropped_indices], axis=0)))
-                comp_var_df = pd.DataFrame([
-                    {"Subset Fitur": "Sebelum Filter (561 Fitur)", "Jumlah Fitur": 561, "Mean Varians": round(float(np.mean(np.var(X_sub, axis=0))), 5), "Mean L2-Norm/Sampel": round(float(np.mean(np.linalg.norm(X_sub, axis=1))), 3)},
-                    {"Subset Fitur": "Lolos Filter GA (250 Fitur)", "Jumlah Fitur": len(selected_indices), "Mean Varians": round(var_kept, 5), "Mean L2-Norm/Sampel": round(float(np.mean(np.linalg.norm(X_sub[:, selected_indices], axis=1))), 3)},
-                    {"Subset Fitur": "Dibuang Filter GA (311 Fitur)", "Jumlah Fitur": len(dropped_indices), "Mean Varians": round(var_drop, 5), "Mean L2-Norm/Sampel": round(float(np.mean(np.linalg.norm(X_sub[:, dropped_indices], axis=1))), 3)},
-                ])
-                st.dataframe(comp_var_df, width="stretch", hide_index=True)
-
-
-# ===========================================================================
-# MODUL 3: GA OPTIMIZATION (W13)
-# ===========================================================================
-elif menu == "3. GA Feature Selection (W13)":
-    st.markdown('<div class="main-header">Genetic Algorithm (GA) — Seleksi Fitur (Minggu 13)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Reduksi Dimensi Kromosom Biner 561-Bit Menjadi 250 Fitur Paling Informatif (-55.44%)</div>', unsafe_allow_html=True)
+elif menu == "2. Dataset & Preprocessing":
+    st.markdown('<div class="main-header">Dataset Explorer & Pencegahan Data Leakage</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">UCI Machine Learning Repository ID 240 • Partisi Berbasis Subjek (Subject-Wise Split)</div>', unsafe_allow_html=True)
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Fitur Awal", "561 Fitur")
-    c2.metric("Fitur Terpilih (Best Seed 123)", f"{len(selected_indices)} Fitur", "-55.44%")
-    c3.metric("Best Fitness (Multi-Seed)", "0.9125")
-    c4.metric("Best Surrogate Val Acc", "97.68%")
+    c1.metric("Training Set (16 Subjek)", "5,459 Sampel", "53.0%")
+    c2.metric("Validation Set (5 Subjek)", "1,893 Sampel", "18.4%")
+    c3.metric("Test Set Terisolasi (9 Subjek)", "2,947 Sampel", "28.6%")
+    c4.metric("Missing Values & Overlap", "0 / 0", "Zero Data Leakage")
 
-    st.latex(r"\text{Fitness}(c) = 0.85 \cdot \text{Akurasi}_{\text{val}}(c) + 0.15 \cdot \left(1 - \frac{\sum_{j=1}^{561} c_j}{561}\right)")
+    col_a, col_b = st.columns(2)
+    with col_a:
+        p_dist = find_plot("eda_class_distribution.png")
+        if p_dist:
+            st.image(p_dist, caption="Distribusi 6 Kelas Aktivitas (Seimbang di Setiap Partisi)", use_container_width=True)
+    with col_b:
+        p_sig = find_plot("eda_sensor_signals.png")
+        if p_sig:
+            st.image(p_sig, caption="Karakteristik Sinyal: Aktivitas Dinamis (Walking) vs Statis (Sitting)", use_container_width=True)
+
+    st.markdown("### Rincian Sampel per Kelas Aktivitas")
+    df_cls = pd.DataFrame([
+        {"ID": 1, "Aktivitas": "WALKING", "Tipe": "Dinamis", "Train": 925, "Validation": 301, "Test": 496, "Total": 1722},
+        {"ID": 2, "Aktivitas": "WALKING_UPSTAIRS", "Tipe": "Dinamis", "Train": 798, "Validation": 275, "Test": 471, "Total": 1544},
+        {"ID": 3, "Aktivitas": "WALKING_DOWNSTAIRS", "Tipe": "Dinamis", "Train": 727, "Validation": 259, "Test": 420, "Total": 1406},
+        {"ID": 4, "Aktivitas": "SITTING", "Tipe": "Statis", "Train": 958, "Validation": 328, "Test": 491, "Total": 1777},
+        {"ID": 5, "Aktivitas": "STANDING", "Tipe": "Statis", "Train": 1009, "Validation": 365, "Test": 532, "Total": 1906},
+        {"ID": 6, "Aktivitas": "LAYING", "Tipe": "Statis", "Train": 1042, "Validation": 365, "Test": 537, "Total": 1944},
+    ])
+    st.dataframe(df_cls, use_container_width=True, hide_index=True)
+
+    with st.expander("Detail Teknis: Pemfilteran Sinyal 50 Hz & Pembuktian Zero-Leakage"):
+        st.markdown(
+            """
+* **Pemisahan Subjek Ketat:** Subjek latih (16 subjek), validasi (subjek `21, 27, 28, 29, 30`), dan uji (9 subjek) terpisah sepenuhnya sehingga model diuji pada individu yang belum pernah dilihat.
+* **Pemrosesan Sinyal Sensor (50 Hz):** Noise frekuensi tinggi dibersihkan dengan *Butterworth Low-Pass* ($f_c = 20\\text{ Hz}$), komponen gravitasi dipisahkan pada $f_c = 0.3\\text{ Hz}$, dibagi ke jendela 128 sampel (2,56 detik, *overlap* 50%), lalu dinormalisasi ke rentang $[-1, 1]$.
+"""
+        )
+        if data_bundle is not None:
+            dropped_indices = [i for i in range(561) if i not in set(selected_indices)]
+            X_sub = data_bundle["X_test"]
+            st.dataframe(
+                pd.DataFrame([
+                    {"Ruang Fitur": "Sebelum Filter GA (Penuh)", "Dimensi": 561, "Mean Varians": round(float(np.mean(np.var(X_sub, axis=0))), 5)},
+                    {"Ruang Fitur": "Lolos Filter GA (Terpilih)", "Dimensi": len(selected_indices), "Mean Varians": round(float(np.mean(np.var(X_sub[:, selected_indices], axis=0))), 5)},
+                    {"Ruang Fitur": "Dieliminasi GA (Redundan)", "Dimensi": len(dropped_indices), "Mean Varians": round(float(np.mean(np.var(X_sub[:, dropped_indices], axis=0))), 5)},
+                ]),
+                use_container_width=True,
+                hide_index=True,
+            )
+
+
+# ===========================================================================
+# HALAMAN 3: GA FEATURE SELECTION
+# ===========================================================================
+elif menu == "3. GA Feature Selection":
+    st.markdown('<div class="main-header">Genetic Algorithm (GA) — Seleksi Fitur</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Reduksi Kromosom Biner 561-Bit Menjadi 250 Fitur Paling Informatif</div>', unsafe_allow_html=True)
+
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Dimensi Awal", "561 Fitur")
+    c2.metric("Fitur Terpilih (Seed 123)", f"{len(selected_indices)} Fitur", "-55.44% Reduksi")
+    c3.metric("Best Fitness Score", "0.9125", "α = 0.85")
+    c4.metric("Surrogate Val Accuracy", "97.68%", "Ridge Evaluator")
 
     col1, col2 = st.columns(2)
     with col1:
         p_gaconv = find_plot("ga_convergence_multiseed.png")
         if p_gaconv:
-            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 42, 123, 999)", width="stretch")
+            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 42, 123, 999)", use_container_width=True)
     with col2:
         p_gared = find_plot("ga_feature_reduction_bar.png")
         if p_gared:
-            st.image(p_gared, caption="Efisiensi Reduksi Dimensi Fitur oleh GA", width="stretch")
+            st.image(p_gared, caption="Perbandingan Jumlah Fitur Sebelum vs Sesudah GA", use_container_width=True)
 
     if ga_data:
-        st.markdown("### Statistik Eksperimen Multi-Seed GA (3 Independent Runs)")
+        st.markdown("### Rekapitulasi Eksperimen Multi-Seed GA (3 Independent Runs)")
         rows_ga = []
         for run in ga_data:
             rows_ga.append({
@@ -1136,194 +934,157 @@ elif menu == "3. GA Feature Selection (W13)":
                 "Best Fitness": round(run["best_fitness"], 4),
                 "Surrogate Val Acc": f"{run['best_val_acc']*100:.2f}%",
                 "Fitur Terpilih": run["num_selected"],
-                "Reduksi": f"{run['reduction_pct']:.2f}%",
-                "Durasi (detik)": round(run["elapsed_seconds"], 2),
+                "Reduksi Dimensi": f"{run['reduction_pct']:.2f}%",
+                "Waktu Komputasi (dtk)": round(run["elapsed_seconds"], 2),
             })
-        st.dataframe(pd.DataFrame(rows_ga), width="stretch", hide_index=True)
+        st.dataframe(pd.DataFrame(rows_ga), use_container_width=True, hide_index=True)
 
-    if df_ga_feats is not None:
-        st.markdown("### Penjelajah 561 Fitur (Terpilih vs Dieliminasi)")
-        col_g1, col_g2 = st.columns([1.0, 1.8])
-        with col_g1:
-            kept_df = df_ga_feats[df_ga_feats["Selected_by_GA"]]
-            st.write("**Komposisi Fitur Terpilih per Sensor:**")
-            st.bar_chart(kept_df["Sensor"].value_counts())
-            st.write("**Komposisi per Domain:**")
-            st.bar_chart(kept_df["Domain"].value_counts())
-        with col_g2:
-            q_stat = st.radio("Filter Status:", ["Semua (561)", "Hanya Terpilih (250)", "Hanya Dieliminasi (311)"], horizontal=True)
-            q_txt = st.text_input("Cari nama fitur (mis. tBodyAccMag, Gyro, entropy):", "")
+    with st.expander("Detail Fungsi Fitness & Daftar 561 Fitur (Terpilih vs Dieliminasi)"):
+        st.latex(r"\text{Fitness}(c) = 0.85 \cdot \text{Akurasi}_{\text{val}}(c) + 0.15 \cdot \left(1 - \frac{\sum_{j=1}^{561} c_j}{561}\right)")
+        if df_ga_feats is not None:
+            q_stat = st.radio("Filter Status Fitur:", ["Semua (561)", "Hanya Terpilih (250)", "Hanya Dieliminasi (311)"], horizontal=True)
             view_df = df_ga_feats.copy()
             if q_stat.startswith("Hanya Terpilih"):
                 view_df = view_df[view_df["Selected_by_GA"]]
             elif q_stat.startswith("Hanya Dieliminasi"):
                 view_df = view_df[~view_df["Selected_by_GA"]]
-            if q_txt:
-                view_df = view_df[view_df["Feature_Name"].astype(str).str.contains(q_txt, case=False)]
-            st.dataframe(view_df, width="stretch", height=340, hide_index=True)
+            st.dataframe(view_df, use_container_width=True, height=300, hide_index=True)
 
 
 # ===========================================================================
-# MODUL 4: PSO OPTIMIZATION (W14)
+# HALAMAN 4: PSO HYPERPARAMETER TUNING
 # ===========================================================================
-elif menu == "4. PSO Hyperparameter Tuning (W14)":
-    st.markdown('<div class="main-header">Particle Swarm Optimization (PSO) — Tuning Hyperparameter (Minggu 14)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Eksplorasi Ruang Pencarian 5 Dimensi untuk Arsitektur CNN-LSTM Optimal</div>', unsafe_allow_html=True)
-
-    st.latex(r"v_i^{(t+1)} = w v_i^{(t)} + c_1 r_1 \left(p_{\text{best}, i} - x_i^{(t)}\right) + c_2 r_2 \left(g_{\text{best}} - x_i^{(t)}\right), \quad x_i^{(t+1)} = \text{clip}\left(x_i^{(t)} + v_i^{(t+1)}\right)")
+elif menu == "4. PSO Hyperparameter Tuning":
+    st.markdown('<div class="main-header">Particle Swarm Optimization (PSO) — Tuning Hyperparameter</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Pencarian Konfigurasi Optimal 1D-CNN-LSTM pada Ruang 5 Dimensi</div>', unsafe_allow_html=True)
 
     if pso_data:
         cfg = pso_data["gbest_config"]
         c1, c2, c3, c4, c5 = st.columns(5)
-        c1.metric("CNN Filters", f"{cfg['cnn_filters']}")
-        c2.metric("Kernel Size", f"{cfg['kernel_size']}")
-        c3.metric("LSTM Units", f"{cfg['lstm_units']}")
-        c4.metric("Dropout Rate", f"{cfg['dropout_rate']}")
-        c5.metric("Learning Rate", f"{cfg['learning_rate']}")
-        st.success(f"Global Best Validation Macro F1: **{pso_data['gbest_val_f1']*100:.2f}%** (Waktu Optimasi: {pso_data['elapsed_seconds']:.1f} detik)")
+        c1.metric("CNN Filters", f"{cfg['cnn_filters']}", "Default: 64")
+        c2.metric("Kernel Size", f"{cfg['kernel_size']}", "Default: 5")
+        c3.metric("LSTM Units", f"{cfg['lstm_units']}", "Default: 64")
+        c4.metric("Dropout Rate", f"{cfg['dropout_rate']}", "Default: 0.30")
+        c5.metric("Learning Rate", f"{cfg['learning_rate']}", "Default: 0.001")
+        st.success(f"Global Best Validation Macro F1: **{pso_data['gbest_val_f1']*100:.2f}%** (Durasi Pencarian: {pso_data['elapsed_seconds']:.1f} detik)")
 
     col1, col2 = st.columns(2)
     with col1:
         p_psoconv = find_plot("pso_convergence_gbest.png")
         if p_psoconv:
-            st.image(p_psoconv, caption="Kurva Konvergensi gbest PSO (5 Iterasi x 6 Partikel)", width="stretch")
+            st.image(p_psoconv, caption="Kurva Konvergensi gbest PSO (5 Iterasi × 6 Partikel)", use_container_width=True)
     with col2:
         p_psotraj = find_plot("pso_particle_trajectories.png")
         if p_psotraj:
-            st.image(p_psotraj, caption="Trajektori Eksplorasi Partikel pada Ruang Hyperparameter", width="stretch")
+            st.image(p_psotraj, caption="Trajektori Eksplorasi Partikel pada Ruang Pencarian", use_container_width=True)
 
-    st.markdown("### Spesifikasi Ruang Pencarian & Log Iterasi Swarm")
+    st.markdown("### Perbandingan Ruang Pencarian & Konfigurasi Terbaik")
     st.dataframe(
         pd.DataFrame([
-            {"Hyperparameter": "cnn_filters", "Rentang Pencarian": "[32, 112] (int)", "Default (A/B)": "64", "Optimal PSO (C/D)": "96"},
-            {"Hyperparameter": "kernel_size", "Rentang Pencarian": "{3, 5, 7} (ganjil)", "Default (A/B)": "5", "Optimal PSO (C/D)": "5"},
-            {"Hyperparameter": "lstm_units", "Rentang Pencarian": "[32, 112] (int)", "Default (A/B)": "64", "Optimal PSO (C/D)": "76"},
-            {"Hyperparameter": "dropout_rate", "Rentang Pencarian": "[0.10, 0.45]", "Default (A/B)": "0.30", "Optimal PSO (C/D)": "0.45"},
-            {"Hyperparameter": "learning_rate", "Rentang Pencarian": "[0.0005, 0.0040]", "Default (A/B)": "0.00100", "Optimal PSO (C/D)": "0.00122"},
+            {"Hyperparameter": "cnn_filters", "Ruang Pencarian": "[32, 112] (int)", "Default (Model A/B)": "64", "Optimal PSO (Model C/D)": "96"},
+            {"Hyperparameter": "kernel_size", "Ruang Pencarian": "{3, 5, 7} (ganjil)", "Default (Model A/B)": "5", "Optimal PSO (Model C/D)": "5"},
+            {"Hyperparameter": "lstm_units", "Ruang Pencarian": "[32, 112] (int)", "Default (Model A/B)": "64", "Optimal PSO (Model C/D)": "76"},
+            {"Hyperparameter": "dropout_rate", "Ruang Pencarian": "[0.10, 0.45]", "Default (Model A/B)": "0.30", "Optimal PSO (Model C/D)": "0.45"},
+            {"Hyperparameter": "learning_rate", "Ruang Pencarian": "[0.0005, 0.0040]", "Default (Model A/B)": "0.00100", "Optimal PSO (Model C/D)": "0.00122"},
         ]),
-        width="stretch",
+        use_container_width=True,
         hide_index=True,
     )
 
     if pso_data and "history" in pso_data:
-        with st.expander("Inspeksi Pergerakan Partikel per Iterasi"):
-            it_sel = st.selectbox("Pilih Iterasi Swarm:", pso_data["history"]["iteration"])
-            it_rows = []
-            for p in pso_data["history"]["particle_positions"][it_sel - 1]:
-                it_rows.append({
+        with st.expander("Detail Rumus Update Kecepatan & Log Posisi Partikel per Iterasi"):
+            st.latex(r"v_i^{(t+1)} = w v_i^{(t)} + c_1 r_1 (p_{\text{best}, i} - x_i^{(t)}) + c_2 r_2 (g_{\text{best}} - x_i^{(t)})")
+            it_sel = st.selectbox("Pilih Iterasi:", pso_data["history"]["iteration"])
+            it_rows = [
+                {
                     "Partikel": p["particle_id"],
                     **p["config"],
                     "Val F1 (%)": round(p["val_f1"] * 100, 2),
                     "Val Acc (%)": round(p["val_acc"] * 100, 2),
-                })
-            st.dataframe(pd.DataFrame(it_rows), width="stretch", hide_index=True)
+                }
+                for p in pso_data["history"]["particle_positions"][it_sel - 1]
+            ]
+            st.dataframe(pd.DataFrame(it_rows), use_container_width=True, hide_index=True)
 
 
 # ===========================================================================
-# MODUL 5: NEURAL NETWORK MODELS A-D
+# HALAMAN 5: NEURAL NETWORK (1D-CNN-LSTM)
 # ===========================================================================
-elif menu == "5. Neural Network Models A–D":
-    st.markdown('<div class="main-header">Neural Network: Evaluasi 1D-CNN-LSTM (Model A, B, C, D)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Ekstraksi Pola Spasial-Temporal pada Isolated Test Set (2,947 Sampel, 9 Subjek)</div>', unsafe_allow_html=True)
+elif menu == "5. Neural Network (CNN-LSTM)":
+    st.markdown('<div class="main-header">Neural Network: Evaluasi 1D-CNN-LSTM (Model A–D)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Performa Klasifikasi pada Isolated Test Set (2,947 Sampel dari 9 Subjek Uji)</div>', unsafe_allow_html=True)
 
     if comp_w14:
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Model A (Baseline)", f"{comp_w14['model_a']['accuracy']*100:.2f}%", f"F1: {comp_w14['model_a']['f1_score']*100:.2f}%")
-        c2.metric("Model B (GA+NN)", f"{comp_w14['model_b']['accuracy']*100:.2f}%", f"F1: {comp_w14['model_b']['f1_score']*100:.2f}%")
-        c3.metric("Model C (PSO+NN)", f"{comp_w14['model_c']['accuracy']*100:.2f}%", f"F1: {comp_w14['model_c']['f1_score']*100:.2f}%")
-        c4.metric("Model D (GA+PSO+NN)", f"{comp_w14['model_d']['accuracy']*100:.2f}%", f"F1: {comp_w14['model_d']['f1_score']*100:.2f}%")
-
-    st.markdown("### Arsitektur Jaringan Model A–D")
-    st.code(
-        "Input Tensor (Batch, F)  [F=561 untuk Model A/C | F=250 untuk Model B/D]\n"
-        "  └─▶ Conv1D(in=1, out=cnn_filters, kernel=5, padding=2) -> BatchNorm1d -> ReLU -> MaxPool1d(2)\n"
-        "  └─▶ Permute (Batch, SeqLen=F//2, Channels=cnn_filters)\n"
-        "  └─▶ LSTM(input=cnn_filters, hidden=lstm_units, layers=1) -> Last Hidden State\n"
-        "  └─▶ Dropout(p=dropout_rate) -> Linear(lstm_units -> 6 Logits) -> Softmax Probabilities",
-        language="text",
-    )
+        c1.metric("Model A (Baseline, 561)", f"{comp_w14['model_a']['accuracy']*100:.2f}%", f"Macro F1: {comp_w14['model_a']['f1_score']*100:.2f}%")
+        c2.metric("Model B (GA+NN, 250)", f"{comp_w14['model_b']['accuracy']*100:.2f}%", f"Macro F1: {comp_w14['model_b']['f1_score']*100:.2f}%")
+        c3.metric("Model C (PSO+NN, 561)", f"{comp_w14['model_c']['accuracy']*100:.2f}%", f"Macro F1: {comp_w14['model_c']['f1_score']*100:.2f}%")
+        c4.metric("Model D (GA+PSO+NN, 250)", f"{comp_w14['model_d']['accuracy']*100:.2f}%", f"Macro F1: {comp_w14['model_d']['f1_score']*100:.2f}%")
 
     col1, col2 = st.columns(2)
     with col1:
         p_dcurve = find_plot("model_d_training_curves.png")
         if p_dcurve:
-            st.image(p_dcurve, caption="Kurva Training & Validation Loss/Accuracy Model D (12 Epoch)", width="stretch")
+            st.image(p_dcurve, caption="Kurva Training & Validation Model D (GA + PSO + CNN-LSTM)", use_container_width=True)
     with col2:
         p_dcm = find_plot("model_d_confusion_matrix.png")
         if p_dcm:
-            st.image(p_dcm, caption="Confusion Matrix Model D pada Isolated Test Set", width="stretch")
+            st.image(p_dcm, caption="Confusion Matrix Model D pada Test Set (2,947 Sampel)", use_container_width=True)
 
-    st.markdown("### Confusion Matrix & Kurva Model Pembanding (A, B, C)")
-    ca, cb, cc = st.columns(3)
-    if find_plot("baseline_confusion_matrix.png"):
-        ca.image(find_plot("baseline_confusion_matrix.png"), caption="Model A (Baseline, 561 Fitur)", width="stretch")
-    if find_plot("model_b_confusion_matrix.png"):
-        cb.image(find_plot("model_b_confusion_matrix.png"), caption="Model B (GA+NN, 250 Fitur)", width="stretch")
-    if find_plot("model_c_confusion_matrix.png"):
-        cc.image(find_plot("model_c_confusion_matrix.png"), caption="Model C (PSO+NN, 561 Fitur)", width="stretch")
+    with st.expander("Arsitektur Jaringan & Confusion Matrix Pembanding (Model A, B, C)"):
+        st.code(
+            "Input (Batch, F)  [F=561 untuk Model A/C | F=250 untuk Model B/D]\n"
+            "  └─▶ Conv1D(1 -> cnn_filters, kernel=5) -> BatchNorm1d -> ReLU -> MaxPool1d(2)\n"
+            "  └─▶ LSTM(cnn_filters -> lstm_units) -> Dropout(dropout_rate) -> Linear(6 Kelas)",
+            language="text",
+        )
+        ca, cb, cc = st.columns(3)
+        if find_plot("baseline_confusion_matrix.png"):
+            ca.image(find_plot("baseline_confusion_matrix.png"), caption="Model A (Baseline)", use_container_width=True)
+        if find_plot("model_b_confusion_matrix.png"):
+            cb.image(find_plot("model_b_confusion_matrix.png"), caption="Model B (GA+NN)", use_container_width=True)
+        if find_plot("model_c_confusion_matrix.png"):
+            cc.image(find_plot("model_c_confusion_matrix.png"), caption="Model C (PSO+NN)", use_container_width=True)
 
 
 # ===========================================================================
-# MODUL 6: FUZZY INFERENCE SYSTEM (W15)
+# HALAMAN 6: FUZZY INFERENCE SYSTEM (MAMDANI)
 # ===========================================================================
-elif menu == "6. Fuzzy Inference System (W15)":
-    st.markdown('<div class="main-header">Mamdani Fuzzy Inference System (FIS Layer — Minggu 15)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Transformasi Probabilitas NN & Konsistensi Kinematik Menjadi Activity & State Confidence</div>', unsafe_allow_html=True)
+elif menu == "6. Fuzzy Inference System":
+    st.markdown('<div class="main-header">Mamdani Fuzzy Inference System (Decision-Support Layer)</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Mengubah Probabilitas NN & Konsistensi Energi Sensor Menjadi Keputusan Operasional</div>', unsafe_allow_html=True)
 
     if fuzzy_eval:
         qa = fuzzy_eval["quality_assurance"]
         sep = fuzzy_eval["confidence_separation"]
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Total Aturan Mamdani", f"{qa['total_rules']} Rules")
-        c2.metric("Cakupan Ruang (1,331 Grid)", f"{qa['coverage_pct']:.1f}%", "0 Dead Zones")
-        c3.metric("Mean Conf. (Benar)", f"{sep['correct_mean_act_conf']:.2f}%")
-        c4.metric("Mean Conf. (Salah)", f"{sep['incorrect_mean_act_conf']:.2f}%", f"Gap +{sep['correct_mean_act_conf']-sep['incorrect_mean_act_conf']:.1f}%")
+        c1.metric("Basis Aturan Mamdani", f"{qa['total_rules']} Rules", "3 Input × 2 Output")
+        c2.metric("Cakupan Ruang Grid", f"{qa['coverage_pct']:.1f}%", "0 Dead Zones")
+        c3.metric("Confidence Prediksi Benar", f"{sep['correct_mean_act_conf']:.2f}%")
+        c4.metric("Confidence Prediksi Salah", f"{sep['incorrect_mean_act_conf']:.2f}%", f"Selisih +{sep['correct_mean_act_conf']-sep['incorrect_mean_act_conf']:.1f}%")
 
-    st.markdown(
-        """
-<div class="formula-card">
-<b>Perhitungan Fitur Masukan FIS & Defuzzifikasi Centroid (<code>W15</code>):</b><br>
-1. <b>Signal Energy ($E_{\\text{signal}}$):</b> $E_{\\text{signal}} = \\text{clip}\\left(\\frac{0.5(v_{201} + v_{502}) + 1.0}{2.0} \\times 100,\\ 0,\\ 100\\right)$ dengan $v_{201}=\\text{tBodyAccMag-std()}$ & $v_{502}=\\text{fBodyAccMag-mean()}$.<br>
-2. <b>Kinematic Consistency ($K_{\\text{cons}}$):</b><br>
-   • Kelas Statis (Sitting, Standing, Laying): $K_{\\text{cons}} = 100 \\cdot \\text{clip}\\left(1 - \\frac{E_{\\text{signal}} - 8}{30},\\ 0,\\ 1\\right)$<br>
-   • Kelas Dinamis (Walking, Upstairs, Downstairs): $K_{\\text{cons}} = 100 \\cdot \\text{clip}\\left(\\frac{E_{\\text{signal}} - 5}{23},\\ 0,\\ 1\\right)$<br>
-3. <b>Defuzzifikasi Centroid (CoA, 1.001 titik):</b> $C = \\frac{\\sum_{i} u_i \\cdot \\mu_{\\text{agg}}(u_i)}{\\sum_{i} \\mu_{\\text{agg}}(u_i)}$
-</div>
-""",
-        unsafe_allow_html=True,
-    )
-
-    tab_mf, tab_sim, tab_rules, tab_qa = st.tabs([
-        "1. Fungsi Keanggotaan & Surface",
-        "2. Simulator Interaktif Mamdani",
-        "3. Tabel 27 Aturan Lengkap",
-        "4. Quality Assurance & Skenario Ekstrem",
+    tab_sim, tab_mf, tab_rules = st.tabs([
+        "1. Simulator Interaktif Mamdani",
+        "2. Fungsi Keanggotaan & Control Surface",
+        "3. Tabel 27 Aturan & Validasi QA",
     ])
-
-    with tab_mf:
-        p_mf = find_plot("fis_membership_functions.png")
-        p_sf = find_plot("fis_control_surface.png")
-        if p_mf:
-            st.image(p_mf, caption="Fungsi Keanggotaan 3 Variabel Input dan 2 Variabel Output Mamdani FIS", width="stretch")
-        if p_sf:
-            st.image(p_sf, caption="Control Surface: Max Probability & Margin pada Konsistensi Tinggi vs Konflik", width="stretch")
 
     with tab_sim:
         sc1, sc2, sc3 = st.columns(3)
-        in_pmax = sc1.slider("Max Probability Model (%)", 0.0, 100.0, 82.0, 1.0)
-        in_margin = sc2.slider("Probability Margin P1-P2 (%)", 0.0, 100.0, 65.0, 1.0)
+        in_pmax = sc1.slider("Max Probability Model (%)", 0.0, 100.0, 85.0, 1.0)
+        in_margin = sc2.slider("Probability Margin P1−P2 (%)", 0.0, 100.0, 68.0, 1.0)
         in_kin = sc3.slider("Kinematic Consistency (%)", 0.0, 100.0, 90.0, 1.0)
 
         sim_res = fis_engine.infer(in_pmax, in_margin, in_kin, return_details=True)
         m1, m2, m3 = st.columns(3)
         m1.metric("Activity Confidence", f"{sim_res['activity_confidence']:.2f}%")
         m2.metric("State Confidence", f"{sim_res['state_confidence']:.2f}%")
-        m3.metric("Aturan Aktif", f"{sim_res['rule_fired_count']} Aturan")
+        m3.metric("Aturan Aktif", f"{sim_res['rule_fired_count']} dari 27 Aturan")
         render_decision_banner(sim_res["operational_decision"], sim_res["decision_description"])
 
-        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 3.5))
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 3.2))
         u = fis_engine.u
-        ax1.fill_between(u, 0, sim_res["agg_act_curve"], color="#1E8449", alpha=0.45, label="Agregasi Output")
+        ax1.fill_between(u, 0, sim_res["agg_act_curve"], color="#1E8449", alpha=0.45)
         ax1.plot(u, sim_res["agg_act_curve"], color="#145A32", linewidth=2)
         ax1.axvline(sim_res["activity_confidence"], color="#C0392B", linestyle="--", linewidth=2, label=f"Centroid = {sim_res['activity_confidence']:.1f}%")
         ax1.set_title("Defuzzifikasi Activity Confidence", fontweight="bold")
@@ -1331,7 +1092,7 @@ elif menu == "6. Fuzzy Inference System (W15)":
         ax1.grid(True, linestyle="--", alpha=0.4)
         ax1.legend()
 
-        ax2.fill_between(u, 0, sim_res["agg_state_curve"], color="#2980B9", alpha=0.45, label="Agregasi Output")
+        ax2.fill_between(u, 0, sim_res["agg_state_curve"], color="#2980B9", alpha=0.45)
         ax2.plot(u, sim_res["agg_state_curve"], color="#1F4E79", linewidth=2)
         ax2.axvline(sim_res["state_confidence"], color="#C0392B", linestyle="--", linewidth=2, label=f"Centroid = {sim_res['state_confidence']:.1f}%")
         ax2.set_title("Defuzzifikasi State Confidence", fontweight="bold")
@@ -1343,27 +1104,32 @@ elif menu == "6. Fuzzy Inference System (W15)":
         plt.close(fig)
 
         if sim_res["fired_rules"]:
-            st.dataframe(pd.DataFrame(sim_res["fired_rules"]), width="stretch", hide_index=True)
+            with st.expander("Lihat Detail Aturan Mamdani yang Terpicu"):
+                st.dataframe(pd.DataFrame(sim_res["fired_rules"]), use_container_width=True, hide_index=True)
+
+    with tab_mf:
+        col_m1, col_m2 = st.columns(2)
+        p_mf = find_plot("fis_membership_functions.png")
+        p_sf = find_plot("fis_control_surface.png")
+        if p_mf:
+            col_m1.image(p_mf, caption="Membership Functions (3 Input & 2 Output)", use_container_width=True)
+        if p_sf:
+            col_m2.image(p_sf, caption="Control Surface Mamdani FIS", use_container_width=True)
 
     with tab_rules:
         rules_df_show = df_rules if df_rules is not None else pd.DataFrame(fis_engine.rules)
-        st.dataframe(rules_df_show, width="stretch", hide_index=True, height=450)
-
-    with tab_qa:
+        st.dataframe(rules_df_show, use_container_width=True, hide_index=True, height=340)
         if fuzzy_eval:
-            st.dataframe(pd.DataFrame(fuzzy_eval["quality_assurance"]["extreme_scenarios"]), width="stretch", hide_index=True)
-            st.success("Hasil QA: Monotonicity Violations = 0 | Grid Coverage = 100.00% | Seluruh skenario ekstrem menghasilkan keputusan logis.")
+            st.markdown("#### Pengujian Skenario Ekstrem (Quality Assurance)")
+            st.dataframe(pd.DataFrame(fuzzy_eval["quality_assurance"]["extreme_scenarios"]), use_container_width=True, hide_index=True)
 
 
 # ===========================================================================
-# MODUL 7: SIMULASI MULTI-METODE (CORE FINAL REQUIREMENT)
+# HALAMAN 7: LIVE SIMULATION (DEMO UTAMA UAS)
 # ===========================================================================
-elif menu == "7. Simulasi Multi-Metode (A–E)":
-    st.markdown('<div class="main-header">Simulasi & Inferensi Multi-Metode (Model A s.d. E)</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="sub-header">Pilih Metode AI yang Ingin Disimulasikan & Bandingkan Hasil Prediksi, Transformasi Filter Data, serta Keputusan Fuzzy Secara Langsung</div>',
-        unsafe_allow_html=True,
-    )
+elif menu == "7. Live Simulation (Demo)":
+    st.markdown('<div class="main-header">Live Prediction & Decision Simulation</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Demonstrasi Inferensi Real-Time Antar Model (A s.d. E) & Keputusan Mamdani FIS</div>', unsafe_allow_html=True)
 
     all_method_names = list(METHOD_SPECS.keys())
     avail_methods = [
@@ -1372,121 +1138,85 @@ elif menu == "7. Simulasi Multi-Metode (A–E)":
     ]
 
     if not avail_methods:
-        st.error("Tidak ada checkpoint model (.pt) yang berhasil dimuat.")
+        st.error("Checkpoint model (.pt) tidak ditemukan.")
     else:
-        st.markdown("### 1. Panel Pemilihan Metode Simulasi")
-        preset_col1, preset_col2, preset_col3, preset_col4 = st.columns(4)
+        default_demo = [m for m in avail_methods if any(x in m for x in ["Model A", "Model D", "Model E"])]
         if "sim_selected_methods" not in st.session_state:
-            st.session_state.sim_selected_methods = avail_methods
+            st.session_state.sim_selected_methods = default_demo if default_demo else avail_methods
 
-        if preset_col1.button("Pilih Semua (A–E)", width="stretch"):
+        p1, p2, p3 = st.columns(3)
+        if p1.button("Preset Demo Inti (A, D, E)", use_container_width=True):
+            st.session_state.sim_selected_methods = default_demo if default_demo else avail_methods
+        if p2.button("Tampilkan Semua Model (A–E)", use_container_width=True):
             st.session_state.sim_selected_methods = avail_methods
-        if preset_col2.button("Bandingkan GA vs Non-GA (A, B, D)", width="stretch"):
-            st.session_state.sim_selected_methods = [
-                m for m in avail_methods if any(x in m for x in ["Model A", "Model B", "Model D"])
-            ]
-        if preset_col3.button("Hanya Hybrid Terbaik (D & E)", width="stretch"):
-            st.session_state.sim_selected_methods = [
-                m for m in avail_methods if any(x in m for x in ["Model D", "Model E"])
-            ]
-        if preset_col4.button("Model D vs Baseline A", width="stretch"):
-            st.session_state.sim_selected_methods = [
-                m for m in avail_methods if any(x in m for x in ["Model A", "Model D"])
-            ]
+        if p3.button("Fokus Hybrid Akhir (Model E)", use_container_width=True):
+            st.session_state.sim_selected_methods = [m for m in avail_methods if "Model E" in m]
 
         chosen_methods = st.multiselect(
-            "Pilih satu atau beberapa metode untuk dijalankan pada simulasi:",
+            "Metode yang Dijalankan:",
             options=avail_methods,
             key="sim_selected_methods",
         )
-        apply_fis_all = st.checkbox(
-            "Terapkan lapisan Mamdani FIS (Signal Energy + Kinematic Consistency + Centroid) pada semua metode terpilih",
-            value=True,
-        )
+        apply_fis_all = st.checkbox("Aktifkan evaluasi Mamdani FIS pada seluruh model pembanding", value=True)
 
         if not chosen_methods:
-            st.warning("Silakan pilih minimal satu metode pada panel di atas.")
+            st.warning("Pilih minimal satu metode di atas.")
         else:
-            with st.expander("Ringkasan Metode yang Sedang Aktif"):
-                st.dataframe(
-                    pd.DataFrame([
-                        {
-                            "Metode": METHOD_SPECS[m]["short"],
-                            "Filter GA": "Ya (250 Fitur)" if METHOD_SPECS[m]["uses_ga"] else "Tidak (561 Fitur)",
-                            "Tuning PSO": "Ya (96/5/76/0.45)" if METHOD_SPECS[m]["uses_pso"] else "Default (64/5/64/0.30)",
-                            "Mamdani FIS": "Ya" if (METHOD_SPECS[m]["uses_fis"] or apply_fis_all) else "Tidak",
-                            "Deskripsi": METHOD_SPECS[m]["desc"],
-                        }
-                        for m in chosen_methods
-                    ]),
-                    width="stretch",
-                    hide_index=True,
-                )
-
             tab_s1, tab_s2, tab_s3 = st.tabs([
-                "A. Simulasi Sampel Test Set (Multi-Metode)",
-                "B. Upload File CSV (Batch Multi-Metode)",
-                "C. Simulasi Gangguan Sinyal (What-If Noise & FIS)",
+                "A. Uji Sampel Nyata (Test Set)",
+                "B. Upload File CSV (Batch)",
+                "C. Uji Ketahanan Noise (What-If)",
             ])
 
-            # ---------------------------------------------------------------
-            # SUB-TAB A: SIMULASI SAMPEL NYATA TEST SET
-            # ---------------------------------------------------------------
             with tab_s1:
                 if data_bundle is None:
                     st.warning("Dataset uji tidak ditemukan.")
                 else:
                     X_ts = data_bundle["X_test"]
                     y_ts = data_bundle["y_test"]
-                    st.caption(f"Sumber data uji: **{data_bundle['source_label']}**")
 
-                    f_act = st.selectbox("Filter Sampel berdasarkan Aktivitas Aktual:", ["Semua Aktivitas"] + ACTIVITY_NAMES)
-                    if f_act == "Semua Aktivitas":
-                        pool_indices = np.arange(len(X_ts))
-                    else:
-                        pool_indices = np.where(y_ts == ACTIVITY_NAMES.index(f_act))[0]
+                    c_sel1, c_sel2, c_sel3 = st.columns([1.4, 1.4, 1.0])
+                    f_act = c_sel1.selectbox("Filter Aktivitas Aktual:", ["Semua Aktivitas"] + ACTIVITY_NAMES)
+                    pool_indices = np.arange(len(X_ts)) if f_act == "Semua Aktivitas" else np.where(y_ts == ACTIVITY_NAMES.index(f_act))[0]
 
                     if "sim_sample_idx" not in st.session_state or st.session_state.sim_sample_idx not in pool_indices:
                         st.session_state.sim_sample_idx = int(pool_indices[0])
 
-                    bcol1, bcol2 = st.columns([1, 2])
-                    with bcol1:
-                        if st.button("Acak Sampel dari Filter", width="stretch"):
+                    picked = c_sel2.selectbox(
+                        f"Indeks Sampel Uji ({len(pool_indices)} data):",
+                        options=pool_indices.tolist(),
+                        index=pool_indices.tolist().index(st.session_state.sim_sample_idx),
+                    )
+                    st.session_state.sim_sample_idx = int(picked)
+
+                    with c_sel3:
+                        st.write("")
+                        if st.button("Acak Sampel Uji", use_container_width=True):
                             st.session_state.sim_sample_idx = int(np.random.choice(pool_indices))
-                    with bcol2:
-                        picked = st.selectbox(
-                            f"Pilih Indeks Sampel ({len(pool_indices)} kandidat):",
-                            options=pool_indices.tolist(),
-                            index=pool_indices.tolist().index(st.session_state.sim_sample_idx),
-                        )
-                        st.session_state.sim_sample_idx = int(picked)
+                            st.rerun()
 
                     s_idx = st.session_state.sim_sample_idx
                     x_vec = X_ts[s_idx]
                     actual_act = ACTIVITY_NAMES[int(y_ts[s_idx])]
                     actual_macro = "DINAMIS" if int(y_ts[s_idx]) in DYNAMIC_CLASS_IDS else "STATIS"
 
-                    st.info(f"**Ground Truth Sampel #{s_idx}:** `{actual_act}` (Kategori Makro: **{actual_macro}**)")
+                    st.info(f"**Ground Truth Sampel #{s_idx}:** `{actual_act}` (Kategori Gerak: **{actual_macro}**)")
 
                     results = [
                         run_method_inference_single(m, x_vec, models_dict, selected_indices, fis_engine, force_fis=apply_fis_all)
                         for m in chosen_methods
                     ]
+                    valid_res = [r for r in results if "error" not in r]
 
-                    # Tabel Komparasi Antar Metode Terpilih
                     comp_rows = []
-                    for r in results:
-                        if "error" in r:
-                            continue
-                        is_ok = r["pred_label"] == actual_act
+                    for r in valid_res:
                         row = {
                             "Metode": r["short"],
-                            "Fitur": f"{r['features_used']}",
+                            "Fitur": r["features_used"],
                             "Prediksi": r["pred_label"],
-                            "Status": "Benar" if is_ok else "Salah",
+                            "Hasil": "Benar" if r["pred_label"] == actual_act else "Salah",
                             "Max Prob (%)": round(r["max_prob"], 2),
-                            "Margin P1-P2 (%)": round(r["margin"], 2),
-                            "Latensi (ms)": round(r["latency_ms"], 2),
+                            "Margin (%)": round(r["margin"], 2),
                         }
                         if r["fis_detail"] is not None:
                             row["Act. Conf (%)"] = round(r["fis_detail"]["activity_confidence"], 2)
@@ -1494,79 +1224,70 @@ elif menu == "7. Simulasi Multi-Metode (A–E)":
                             row["Keputusan FIS"] = r["fis_detail"]["operational_decision"]
                         comp_rows.append(row)
 
-                    st.markdown("#### Perbandingan Hasil Inferensi Antar Metode Terpilih")
-                    st.dataframe(pd.DataFrame(comp_rows), width="stretch", hide_index=True)
+                    st.dataframe(pd.DataFrame(comp_rows), use_container_width=True, hide_index=True)
 
-                    # Visualisasi Perbandingan Probabilitas Softmax 6 Kelas
-                    valid_res = [r for r in results if "error" not in r]
                     if valid_res:
-                        fig_p, ax_p = plt.subplots(figsize=(10, 4.0))
-                        x_pos = np.arange(len(ACTIVITY_NAMES))
-                        n_m = len(valid_res)
-                        bar_w = 0.78 / max(1, n_m)
-                        palette = ["#6C757D", "#17A2B8", "#E67E22", "#1F4E79", "#1E8449"]
-                        for idx_m, r in enumerate(valid_res):
-                            offset = (idx_m - (n_m - 1) / 2.0) * bar_w
-                            ax_p.bar(
-                                x_pos + offset,
-                                r["probs"] * 100.0,
-                                width=bar_w,
-                                label=r["short"],
-                                color=palette[idx_m % len(palette)],
-                            )
-                        ax_p.set_xticks(x_pos)
-                        ax_p.set_xticklabels(ACTIVITY_NAMES, rotation=15, ha="right")
-                        ax_p.set_ylim(0, 108)
-                        ax_p.set_ylabel("Probabilitas Softmax (%)")
-                        ax_p.set_title(f"Distribusi Probabilitas 6 Kelas Antar Metode (Sampel #{s_idx} — Aktual: {actual_act})", fontweight="bold")
-                        ax_p.grid(axis="y", linestyle="--", alpha=0.4)
-                        ax_p.legend(loc="upper right", fontsize=8.5)
-                        plt.tight_layout()
-                        st.pyplot(fig_p)
-                        plt.close(fig_p)
-
-                        # Jejak Perhitungan Filter Data & FIS pada Sampel Ini
                         ref_r = valid_res[-1]
-                        st.markdown("#### Jejak Perhitungan Filter Data & Keputusan Mamdani pada Sampel Ini")
-                        jc1, jc2, jc3, jc4 = st.columns(4)
-                        jc1.metric("Vektor Awal (561 Fitur)", f"Mean={np.mean(x_vec):.3f}", f"Std={np.std(x_vec):.3f}")
-                        x_ga_vec = x_vec[selected_indices]
-                        jc2.metric("Setelah Filter GA (250 Fitur)", f"Mean={np.mean(x_ga_vec):.3f}", f"Std={np.std(x_ga_vec):.3f}")
-                        jc3.metric("Signal Energy", f"{ref_r['signal_energy']:.2f}%", f"tAccStd={ref_r['v_tBodyAccMag_std']:.2f}, fAccMean={ref_r['v_fBodyAccMag_mean']:.2f}")
-                        jc4.metric("Kinematic Consistency", f"{ref_r['kinematic_consistency']:.2f}%", f"Fokus: {ref_r['short']}")
-
                         if ref_r["fis_detail"] is not None:
                             fd = ref_r["fis_detail"]
                             render_decision_banner(
                                 fd["operational_decision"],
                                 fd["decision_description"],
-                                title_prefix=f"Keputusan Mamdani FIS ({ref_r['short']})",
+                                title_prefix=f"Keputusan Akhir ({ref_r['short']})",
                             )
-                            if fd["fired_rules"]:
-                                with st.expander(f"Lihat {fd['rule_fired_count']} Aturan Mamdani Terpicu ({ref_r['short']})"):
-                                    st.dataframe(pd.DataFrame(fd["fired_rules"]), width="stretch", hide_index=True)
 
-            # ---------------------------------------------------------------
-            # SUB-TAB B: UPLOAD CSV BATCH MULTI-METODE
-            # ---------------------------------------------------------------
+                        col_v1, col_v2 = st.columns([1.6, 1.0])
+                        with col_v1:
+                            fig_p, ax_p = plt.subplots(figsize=(8.5, 3.6))
+                            x_pos = np.arange(len(ACTIVITY_NAMES))
+                            n_m = len(valid_res)
+                            bar_w = 0.78 / max(1, n_m)
+                            palette = ["#6C757D", "#17A2B8", "#E67E22", "#1E4E79", "#1E8449"]
+                            for idx_m, r in enumerate(valid_res):
+                                offset = (idx_m - (n_m - 1) / 2.0) * bar_w
+                                ax_p.bar(
+                                    x_pos + offset,
+                                    r["probs"] * 100.0,
+                                    width=bar_w,
+                                    label=r["short"],
+                                    color=palette[idx_m % len(palette)],
+                                )
+                            ax_p.set_xticks(x_pos)
+                            ax_p.set_xticklabels(ACTIVITY_NAMES, rotation=15, ha="right", fontsize=8.5)
+                            ax_p.set_ylim(0, 108)
+                            ax_p.set_ylabel("Probabilitas (%)")
+                            ax_p.set_title("Distribusi Probabilitas 6 Kelas", fontweight="bold")
+                            ax_p.grid(axis="y", linestyle="--", alpha=0.4)
+                            ax_p.legend(loc="upper right", fontsize=8)
+                            plt.tight_layout()
+                            st.pyplot(fig_p)
+                            plt.close(fig_p)
+
+                        with col_v2:
+                            st.markdown("**Parameter Kinematik Sampel:**")
+                            st.metric("Signal Energy", f"{ref_r['signal_energy']:.2f}%")
+                            st.metric("Kinematic Consistency", f"{ref_r['kinematic_consistency']:.2f}%")
+                            st.metric("Waktu Inferensi", f"{ref_r['latency_ms']:.2f} ms")
+
+                        if ref_r["fis_detail"] is not None and ref_r["fis_detail"]["fired_rules"]:
+                            with st.expander(f"Detail {ref_r['fis_detail']['rule_fired_count']} Aturan Mamdani Terpicu"):
+                                st.dataframe(pd.DataFrame(ref_r["fis_detail"]["fired_rules"]), use_container_width=True, hide_index=True)
+
             with tab_s2:
-                st.markdown("Unggah file `.csv` berisi vektor fitur UCI HAR (**561 fitur penuh** untuk semua metode, atau **250 fitur GA** untuk Model B/D/E).")
                 if sample_csv_path and os.path.exists(sample_csv_path):
                     with open(sample_csv_path, "rb") as f_csv:
                         st.download_button(
-                            label="Download Contoh CSV Siap Uji (5 Sampel UCI HAR, 561 Fitur)",
+                            label="Download Contoh CSV Uji (5 Sampel, 561 Fitur)",
                             data=f_csv.read(),
                             file_name="sample_har_test_5samples.csv",
                             mime="text/csv",
                         )
 
-                uploaded = st.file_uploader("Upload file CSV fitur sensor:", type=["csv"])
+                uploaded = st.file_uploader("Upload file CSV fitur sensor (561 atau 250 kolom):", type=["csv"])
                 if uploaded is not None:
                     try:
                         df_up = pd.read_csv(uploaded)
                         X_up = df_up.select_dtypes(include=[np.number]).values
-                        st.write(f"Dimensi data terbaca: **{X_up.shape[0]} baris × {X_up.shape[1]} kolom numerik**")
-
                         batch_summaries = []
                         combined_df = pd.DataFrame({"Sampel": np.arange(len(X_up))})
                         for m in chosen_methods:
@@ -1582,49 +1303,35 @@ elif menu == "7. Simulasi Multi-Metode (A–E)":
                                 batch_summaries.append({
                                     "Metode": short_tag,
                                     "Status": "Sukses",
-                                    "Sampel": len(X_up),
                                     "Mean Max Prob (%)": round(float(np.mean(bout["max_prob"])), 2),
-                                    "Mean Margin (%)": round(float(np.mean(bout["margin"])), 2),
                                     "Total Waktu (ms)": round(bout["elapsed_ms"], 2),
                                 })
                             except Exception as exc_m:
                                 batch_summaries.append({
                                     "Metode": METHOD_SPECS[m]["short"],
                                     "Status": f"Dilewati: {exc_m}",
-                                    "Sampel": len(X_up),
                                     "Mean Max Prob (%)": "-",
-                                    "Mean Margin (%)": "-",
                                     "Total Waktu (ms)": "-",
                                 })
 
-                        st.dataframe(pd.DataFrame(batch_summaries), width="stretch", hide_index=True)
-                        st.dataframe(combined_df, width="stretch", hide_index=True)
-                        st.download_button(
-                            "Download Hasil Batch Multi-Metode (.csv)",
-                            data=combined_df.to_csv(index=False).encode("utf-8"),
-                            file_name="final_multi_method_predictions.csv",
-                            mime="text/csv",
-                        )
+                        st.dataframe(pd.DataFrame(batch_summaries), use_container_width=True, hide_index=True)
+                        st.dataframe(combined_df, use_container_width=True, hide_index=True)
                     except Exception as exc:
                         st.error(f"Gagal memproses CSV: {exc}")
 
-            # ---------------------------------------------------------------
-            # SUB-TAB C: SIMULASI GANGGUAN SINYAL (WHAT-IF NOISE & PERTURBATION)
-            # ---------------------------------------------------------------
             with tab_s3:
-                st.markdown("#### Uji Ketahanan (Robustness) Metode Terpilih terhadap Noise Sensor")
                 if data_bundle is not None:
                     wc1, wc2, wc3 = st.columns(3)
                     w_idx = wc1.number_input("Indeks Sampel Uji:", 0, len(data_bundle["X_test"]) - 1, 1, 1)
-                    noise_sigma = wc2.slider("Standar Deviasi Gaussian Noise (σ):", 0.0, 1.0, 0.20, 0.05)
-                    scale_factor = wc3.slider("Faktor Pelemahan Sinyal (Gain):", 0.2, 1.5, 1.0, 0.1)
+                    noise_sigma = wc2.slider("Tingkat Noise Sensor (σ):", 0.0, 1.0, 0.25, 0.05)
+                    scale_factor = wc3.slider("Faktor Gain Sinyal:", 0.2, 1.5, 1.0, 0.1)
 
                     base_x = data_bundle["X_test"][int(w_idx)]
                     true_act_w = ACTIVITY_NAMES[int(data_bundle["y_test"][int(w_idx)])]
                     rng_w = np.random.default_rng(1234)
                     perturbed_x = np.clip(base_x * scale_factor + rng_w.normal(0.0, noise_sigma, size=base_x.shape), -1.0, 1.0)
 
-                    st.caption(f"Ground Truth Sampel #{w_idx}: **{true_act_w}** | Parameter Gangguan: Gain = `{scale_factor:.1f}`, Noise σ = `{noise_sigma:.2f}`")
+                    st.caption(f"Ground Truth Sampel #{w_idx}: **{true_act_w}** | Gain = `{scale_factor:.1f}`, Noise σ = `{noise_sigma:.2f}`")
 
                     w_rows = []
                     for m in chosen_methods:
@@ -1636,50 +1343,54 @@ elif menu == "7. Simulasi Multi-Metode (A–E)":
                             "Metode": r_clean["short"],
                             "Prediksi Bersih": r_clean["pred_label"],
                             "Prediksi Bernoise": r_noisy["pred_label"],
-                            "Prob Bersih -> Bernoise": f"{r_clean['max_prob']:.1f}% -> {r_noisy['max_prob']:.1f}%",
-                            "ActConf Bersih -> Bernoise": f"{r_clean['fis_detail']['activity_confidence']:.1f}% -> {r_noisy['fis_detail']['activity_confidence']:.1f}%",
-                            "Keputusan FIS (Bernoise)": r_noisy["fis_detail"]["operational_decision"],
+                            "Prob (Bersih → Bernoise)": f"{r_clean['max_prob']:.1f}% → {r_noisy['max_prob']:.1f}%",
+                            "ActConf (Bersih → Bernoise)": f"{r_clean['fis_detail']['activity_confidence']:.1f}% → {r_noisy['fis_detail']['activity_confidence']:.1f}%",
+                            "Keputusan FIS Saat Bernoise": r_noisy["fis_detail"]["operational_decision"],
                         })
-                    st.dataframe(pd.DataFrame(w_rows), width="stretch", hide_index=True)
+                    st.dataframe(pd.DataFrame(w_rows), use_container_width=True, hide_index=True)
 
 
 # ===========================================================================
-# MODUL 8: MODEL COMPARISON & FINAL UAS SUMMARY (W12-W16)
+# HALAMAN 8: MODEL COMPARISON & KESIMPULAN FINAL
 # ===========================================================================
-elif menu == "8. Model Comparison & Final UAS":
-    st.markdown('<div class="main-header">Model Comparison & Ringkasan Final UAS (Model A s.d. E)</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Ablation Study Menyeluruh: Dampak GA, PSO, dan Mamdani Decision-Support Layer</div>', unsafe_allow_html=True)
+elif menu == "8. Model Comparison & Kesimpulan":
+    st.markdown('<div class="main-header">Model Comparison & Kesimpulan Final UAS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="sub-header">Ablation Study: Dampak GA, PSO, dan Mamdani Fuzzy Decision Layer</div>', unsafe_allow_html=True)
 
     if comp_w14:
         mA, mB, mC, mD = comp_w14["model_a"], comp_w14["model_b"], comp_w14["model_c"], comp_w14["model_d"]
         df_ablation = pd.DataFrame([
-            {"Model": "Model A (Baseline)", "Fitur": "561 (100%)", "GA": "Tidak", "PSO": "Default", "Test Accuracy": f"{mA['accuracy']*100:.2f}%", "Macro F1": f"{mA['f1_score']*100:.2f}%", "Peran Eksperimen": "Benchmark awal CNN-LSTM (W12)"},
-            {"Model": "Model B (GA + NN)", "Fitur": "250 (-55.44%)", "GA": "Ya", "PSO": "Default", "Test Accuracy": f"{mB['accuracy']*100:.2f}%", "Macro F1": f"{mB['f1_score']*100:.2f}%", "Peran Eksperimen": "Mengukur dampak reduksi fitur GA (W13)"},
-            {"Model": "Model C (PSO + NN)", "Fitur": "561 (100%)", "GA": "Tidak", "PSO": "Optimal", "Test Accuracy": f"{mC['accuracy']*100:.2f}%", "Macro F1": f"{mC['f1_score']*100:.2f}%", "Peran Eksperimen": "Mengukur dampak tuning hyperparameter PSO (W14)"},
-            {"Model": "Model D (GA + PSO + NN)", "Fitur": "250 (-55.44%)", "GA": "Ya", "PSO": "Optimal", "Test Accuracy": f"{mD['accuracy']*100:.2f}%", "Macro F1": f"{mD['f1_score']*100:.2f}%", "Peran Eksperimen": "Prediktor inti paling ringan & efisien (W14)"},
-            {"Model": "Model E (Model D + Mamdani FIS)", "Fitur": "250 (-55.44%)", "GA": "Ya", "PSO": "Optimal + FIS", "Test Accuracy": "96.67% (AUTO-EXECUTE)", "Macro F1": "Decision Support", "Peran Eksperimen": "Mitigasi risiko salah prediksi & confidence (W15–W16)"},
+            {"Model": "Model A (Baseline)", "Fitur": "561 (100%)", "GA": "Tidak", "PSO": "Default", "Test Accuracy": f"{mA['accuracy']*100:.2f}%", "Macro F1": f"{mA['f1_score']*100:.2f}%", "Kontribusi Utama": "Benchmark awal 1D-CNN-LSTM"},
+            {"Model": "Model B (GA + NN)", "Fitur": "250 (-55.44%)", "GA": "Ya", "PSO": "Default", "Test Accuracy": f"{mB['accuracy']*100:.2f}%", "Macro F1": f"{mB['f1_score']*100:.2f}%", "Kontribusi Utama": "Efisiensi dimensi fitur -55.44%"},
+            {"Model": "Model C (PSO + NN)", "Fitur": "561 (100%)", "GA": "Tidak", "PSO": "Optimal", "Test Accuracy": f"{mC['accuracy']*100:.2f}%", "Macro F1": f"{mC['f1_score']*100:.2f}%", "Kontribusi Utama": "Optimasi hyperparameter arsitektur"},
+            {"Model": "Model D (GA + PSO + NN)", "Fitur": "250 (-55.44%)", "GA": "Ya", "PSO": "Optimal", "Test Accuracy": f"{mD['accuracy']*100:.2f}%", "Macro F1": f"{mD['f1_score']*100:.2f}%", "Kontribusi Utama": "Prediktor inti ringan & teroptimasi"},
+            {"Model": "Model E (Model D + Mamdani FIS)", "Fitur": "250 (-55.44%)", "GA": "Ya", "PSO": "Optimal + FIS", "Test Accuracy": "96.67% (Auto-Execute)", "Macro F1": "Decision Support", "Kontribusi Utama": "Penyaringan risiko salah prediksi"},
         ])
-        st.dataframe(df_ablation, width="stretch", hide_index=True)
+        st.dataframe(df_ablation, use_container_width=True, hide_index=True)
 
     col1, col2 = st.columns(2)
     with col1:
         p_four = find_plot("four_models_comparison_bar.png")
         if p_four:
-            st.image(p_four, caption="Ablation Study: Akurasi dan Macro F1 Model A, B, C, dan D", width="stretch")
+            st.image(p_four, caption="Perbandingan Akurasi & Macro F1 (Model A, B, C, D)", use_container_width=True)
     with col2:
         p_prog = find_plot("hybrid_system_progression.png")
         if p_prog:
-            st.image(p_prog, caption="Evolusi Keandalan Sistem Hibrida (Model A s.d. Model E Auto-Execute)", width="stretch")
+            st.image(p_prog, caption="Peningkatan Keandalan Sistem Hibrida (Model A s.d. Model E)", use_container_width=True)
 
     if fuzzy_eval:
-        st.markdown("### Kalibrasi Keputusan Mamdani FIS pada Isolated Test Set (2,947 Sampel)")
-        st.dataframe(pd.DataFrame(fuzzy_eval["decision_tier_breakdown"]), width="stretch", hide_index=True)
-        p_sep = find_plot("fis_confidence_separation.png")
-        if p_sep:
-            st.image(p_sep, caption="Validasi Pemisahan Skor Fuzzy Confidence: Prediksi Benar vs Prediksi Salah", width="stretch")
+        st.markdown("### Distribusi Keputusan Mamdani FIS pada Isolated Test Set (2,947 Sampel)")
+        col_f1, col_f2 = st.columns([1.3, 1.0])
+        with col_f1:
+            st.dataframe(pd.DataFrame(fuzzy_eval["decision_tier_breakdown"]), use_container_width=True, hide_index=True)
+        with col_f2:
+            p_sep = find_plot("fis_confidence_separation.png")
+            if p_sep:
+                st.image(p_sep, caption="Pemisahan Confidence: Benar vs Salah", use_container_width=True)
 
-        st.success(
-            "Kesimpulan Ilmiah Final (W12–W16): Filter GA memangkas 55.44% fitur (561 -> 250) dengan trade-off akurasi mentah "
-            "87.95% -> 83.34% (Model D, setelah dipulihkan PSO +1.09% dari Model B). Penambahan Mamdani FIS (Model E) memisahkan "
-            "prediksi berkeyakinan tinggi secara akurat: 59.04% populasi masuk tier AUTO-EXECUTE dengan akurasi empiris 96.67%!"
-        )
+    st.success(
+        "**Kesimpulan Utama:** Seleksi fitur GA memangkas **55.44%** dimensi sensor (561 → 250 fitur) dengan *trade-off* akurasi mentah "
+        "87.95% → 83.34% (Model D, setelah dipulihkan PSO +1.09% dari Model B). Penambahan **Mamdani FIS (Model E)** berhasil memisahkan "
+        "prediksi berkeyakinan tinggi secara akurat: **59.04%** data masuk tier `AUTO-EXECUTE` dengan akurasi empiris **96.67%**, "
+        "sementara prediksi meragukan otomatis diarahkan ke `VERIFY` atau `HOLD`."
+    )

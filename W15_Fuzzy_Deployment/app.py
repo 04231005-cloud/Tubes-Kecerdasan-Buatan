@@ -253,32 +253,28 @@ if menu == "1. Overview":
             "  ├─▶ Subject-Wise Split (16 Train | 5 Val | 9 Test - Zero Data Leakage)\n"
             "  ├─▶ [W13] Genetic Algorithm (Reduksi 561 -> 250 Fitur Kunci, -55.4%)\n"
             "  ├─▶ [W14] Particle Swarm Optimization (Tuning 5 Hyperparameter CNN-LSTM)\n"
-            "  ├─▶ [W14] Model D (GA + PSO + CNN-LSTM) -> 6 Probabilitas Softmax\n"
+            "  ├─▶ [W14] Model D (GA + PSO + CNN-LSTM)\n"
             "  └─▶ [W15] Mamdani FIS Layer (27 Rules, Centroid CoA)\n"
-            "         └─▶ Activity Confidence + State Confidence + Operational Decision",
             language="text",
         )
         if fuzzy_eval:
             ov = fuzzy_eval["model_e_overview"]
             c1, c2, c3 = st.columns(3)
-            c1.metric("Fitur Terpakai (GA)", "250 / 561", "-55.4%")
-            c2.metric("Akurasi Model D (Test)", f"{ov['model_d_test_accuracy_pct']:.2f}%")
-            c3.metric("Latensi End-to-End", f"{ov['latency_per_sample_ms']:.2f} ms/sampel")
 
     with col2:
         st.markdown("### Identitas Kelompok 13")
         st.markdown(
             """
-* **Muhammad Haekal** — *Data Engineer & Pipeline Lead*
-* **Ali Rizqi Nurpebrianto** — *GA Optimization Specialist*
-* **Teodoro Junior Canoy** — *Deep Learning & PSO Lead*
-* **Zuda Ersa Hidayat** — *Fuzzy Logic & Deployment Lead*
+* **Ali Rizqi Nurpebrianto** — *04231005*
+* **Muhammad Haekal** — *04231053*
+* **Teodoro Junior Canoy** — *04231086*
+* **Zuda Ersa Hidayat** — *04231094*
 
 **Informasi Akademik:**
-* Mata Kuliah: Kecerdasan Buatan (`TE2514031`)
+* Mata Kuliah: Kecerdasan Buatan (TE2514031)
 * Dosen Pengampu: Ir. Muhammad Ridho Dewanto, S.T., M.T.
 * Institusi: Institut Teknologi Kalimantan (ITK)
-* Sumber Data: UCI ML Repository ID 240 (`Human Activity Recognition Using Smartphones`)
+* Sumber Data: UCI ML Repository ID 240 (Human Activity Recognition Using Smartphones)
 """
         )
 

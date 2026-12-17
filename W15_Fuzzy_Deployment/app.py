@@ -370,10 +370,10 @@ if menu == "1. Overview":
         st.markdown("### Identitas Kelompok 13")
         st.markdown(
             """
-* **Muhammad Haekal** — *Data Engineer & Pipeline Lead*
-* **Ali Rizqi Nurpebrianto** — *GA Optimization Specialist*
-* **Teodoro Junior Canoy** — *Deep Learning & PSO Lead*
-* **Zuda Ersa Hidayat** — *Fuzzy Logic & Deployment Lead*
+* **Ali Rizqi Nurpebrianto** — *04231005*
+* **Muhammad Haekal** — *04231053*
+* **Teodoro Junior Canoy** — *04231086*
+* **Zuda Ersa Hidayat** — *04231094*
 
 **Informasi Akademik:**
 * Mata Kuliah: Kecerdasan Buatan (`TE2514031`)

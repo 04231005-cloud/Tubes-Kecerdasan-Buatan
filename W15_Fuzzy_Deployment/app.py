@@ -444,7 +444,7 @@ elif menu == "3. GA Optimization":
     p_gared = find_plot("ga_feature_reduction_bar.png")
     with col1:
         if p_gaconv:
-            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 42, 123, 2025)", width="stretch")
+            st.image(p_gaconv, caption="Kurva Konvergensi Multi-Seed GA (Seed 5, 53, 86)", width="stretch")
     with col2:
         if p_gared:
             st.image(p_gared, caption="Efisiensi Reduksi Dimensi Fitur oleh GA", width="stretch")
